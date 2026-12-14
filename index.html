@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GRIDHELL - a small Three.js shooter</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; color: #ddd; user-select: none; }
-  canvas#game { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; color: #ddd; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+  canvas#game { display: block; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; image-rendering: pixelated; touch-action: none; }
+  button, select, input, textarea { touch-action: manipulation; }
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(40,0,0,0.35), rgba(0,0,0,0.8)); z-index: 20; }
   .overlay.hidden, .hidden { display: none !important; }
   .panel { max-height: calc(100vh - 24px); overflow-y: auto; max-width: 760px; width: calc(100% - 40px); padding: 26px 30px; background: rgba(10,8,8,0.82); border: 2px solid #5a1a14; box-shadow: 0 0 40px rgba(255,40,0,0.15); }
@@ -46,6 +47,38 @@
   #dz { position: absolute; left: 50%; top: 50%; width: 8%; aspect-ratio: 1; transform: translate(-50%,-50%); border: 1px dashed rgba(255,255,255,0.14); border-radius: 50%; display: none; }
   #hint.fade { animation: hintfade 12s forwards; }
   @keyframes hintfade { 0%, 75% { opacity: 1; } 100% { opacity: 0.25; } }
+
+  /* ---------------- mobile touch controls ---------------- */
+  #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; font-family: "Courier New", monospace; }
+  body.touch #touch { display: block; }
+  /* left thumb: virtual move stick. It recentres wherever the thumb lands. */
+  #tmove { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid rgba(255,255,255,0.22); border-radius: 50%; background: rgba(255,255,255,0.05); opacity: 0; transition: opacity 0.15s; }
+  #tmove.on { opacity: 1; }
+  #tknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,210,120,0.30); border: 2px solid rgba(255,220,140,0.6); }
+  .tbtn { position: absolute; width: 62px; height: 62px; border-radius: 50%; background: rgba(40,16,12,0.42); border: 2px solid rgba(255,120,90,0.45); color: rgba(255,220,190,0.9); font: bold 12px "Courier New", monospace; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: auto; touch-action: none; }
+  .tbtn.on { background: rgba(200,60,30,0.55); border-color: #ff8a6a; color: #fff; }
+  #tFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 88px; height: 88px; font-size: 15px; border-color: rgba(255,80,50,0.7); }
+  #tJump { right: calc(122px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
+  #tSwap { right: calc(20px + env(safe-area-inset-right)); bottom: calc(200px + env(safe-area-inset-bottom)); }
+  #tLight { right: calc(122px + env(safe-area-inset-right)); bottom: calc(140px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 11px; }
+  #tPause { position: absolute; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); width: 52px; height: 30px; border-radius: 6px; font-size: 13px; }
+  /* desktop-only extras tucked away on phones */
+  body.touch #mini, body.touch #fps, body.touch #mmode, body.touch #lvl, body.touch #hint, body.touch #stick, body.touch #dz { display: none !important; }
+  body.touch #bar { bottom: calc(4px + env(safe-area-inset-bottom)); padding: 3px 5px; gap: 4px; max-width: 62vw; }
+  body.touch .box { min-width: 52px; padding: 1px 4px; }
+  body.touch .box.small { display: none; }
+  body.touch .big { font-size: 22px; }
+  body.touch #arms { font-size: 13px; }
+  body.touch .lbl { font-size: 9px; }
+  body.touch #keybox .k { width: 14px; height: 20px; }
+  body.touch #msgs { font-size: 12px; }
+  @media (max-width: 760px) {
+    h1 { font-size: 38px; letter-spacing: 4px; }
+    h2 { font-size: 26px; }
+    .cols { grid-template-columns: 1fr; }
+    .panel { padding: 14px 16px; width: calc(100% - 20px); }
+    button.play { padding: 12px; font-size: 17px; }
+  }
   #fps { position: absolute; right: 12px; top: 8px; font-size: 14px; color: #8f8; text-shadow: 1px 1px 0 #000; text-align: right; }
   #mini { position: absolute; right: 12px; top: 58px; background: rgba(0,0,0,0.5); border: 1px solid #533; image-rendering: pixelated; }
   #center { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); font-size: 26px; font-weight: bold; color: #ff5a3a; text-shadow: 2px 2px 0 #000; opacity: 0; transition: opacity 0.4s; white-space: nowrap; }
@@ -101,12 +134,22 @@
   </div>
 </div>
 
+<!-- mobile twin-thumb controls: left half = move stick (recentres under the thumb), right half = look, plus buttons -->
+<div id="touch">
+  <div id="tmove"><div id="tknob"></div></div>
+  <div class="tbtn" id="tFire">FIRE</div>
+  <div class="tbtn" id="tJump">JUMP</div>
+  <div class="tbtn" id="tSwap">WEAP</div>
+  <div class="tbtn" id="tLight">LIGHT</div>
+  <div class="tbtn" id="tPause">| |</div>
+</div>
+
 <div id="menu" class="overlay">
   <div class="panel">
     <h1>GRIDHELL</h1>
     <div class="sub">A small Doom-like shooter in Three.js. Free mouse aim, headshots, doors, a key, a boss.</div>
     <div class="cols">
-      <div class="ctrl">
+      <div class="ctrl" id="deskCtrl">
         <div><b>Mouse</b> look and aim (up/down too)</div>
         <div><b>Left click</b> fire (hold)</div>
         <div><b>Right click</b> flashlight on/off</div>
@@ -122,10 +165,22 @@
         <div><b>F6 / F9</b> quick save / load</div>
         <div><b>Esc</b> pause, save, load</div>
       </div>
+      <div class="ctrl hidden" id="mobCtrl">
+        <div><b>Left thumb</b> move stick (drag, push far to sprint)</div>
+        <div><b>Right thumb</b> drag anywhere to look</div>
+        <div><b>FIRE</b> hold to shoot</div>
+        <div><b>JUMP</b> jump</div>
+        <div><b>WEAP</b> next weapon</div>
+        <div><b>LIGHT</b> flashlight on/off</div>
+        <div><b>| |</b> pause, save, load</div>
+        <div>&nbsp;</div>
+        <div>Tip: turn the phone sideways (landscape).</div>
+      </div>
       <div class="opt">
         <label>Difficulty <select id="oDiff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
         <label>Mouse sensitivity <input id="oSens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
         <label>Invert mouse Y <input id="oInv" type="checkbox"></label>
+        <label>Touch look sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
         <label>Field of view <input id="oFov" type="range" min="70" max="115" step="1" value="95"></label>
         <label>Resolution <select id="oRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5" selected>50% (retro)</option><option value="0.33">33% (chunky)</option></select></label>
         <label>Volume <input id="oVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
@@ -714,8 +769,13 @@ const haloPlasma = new THREE.SpriteMaterial({ map: T.halo, color: 0x30c8ff, blen
 
 /* ---------------- game state ---------------- */
 const DIFFS = [{ dmg: 0.55, react: 1.3, name: "Easy" }, { dmg: 1, react: 1, name: "Normal" }, { dmg: 1.45, react: 0.8, name: "Hard" }];
-const opts = { diff: 1, sens: 1, invert: false, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
+const opts = { diff: 1, sens: 1, invert: false, tsens: 1, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem("gridhell-opts") || "{}")); } catch (e) { /* storage unavailable */ }
+/* Mobile: coarse-pointer touch devices (phones / tablets) get twin-thumb touch
+   controls and never use pointer lock. Must be decided before the opts default
+   below, so phones are not forced into fullscreen. */
+const IS_MOBILE = ((window.matchMedia && matchMedia("(pointer: coarse)").matches) && "ontouchstart" in window) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+if (IS_MOBILE && !localStorage.getItem("gridhell-opts")) opts.full = false;
 let state = "menu";
 let fallback = false, everLocked = false, showMap = true, god = false;
 const player = {
@@ -1437,6 +1497,7 @@ function drawMini(dt) {
 
 /* ---------------- player ---------------- */
 const keys = {};
+const vmove = { f: 0, s: 0, sprint: false }; // touch move-stick output, fed into updatePlayer
 let mouseDown = false, rightDown = false;
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
 function eyePos(out) { return out.set(player.pos.x, player.pos.y + EYE, player.pos.z); }
@@ -1476,10 +1537,10 @@ function updatePlayer(dt) {
     p.pitch += (tp - p.pitch) * Math.min(1, dt * 12);
   } else stick.rate *= Math.exp(-dt * 20);
   if (fallback && document.pointerLockElement !== canvas) p.yaw += stick.rate * dt;
-  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const f = clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + vmove.f, -1, 1), s = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + vmove.s, -1, 1);
   const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-  let wx = -sy * f + cy * s, wz = -cy * f - sy * s; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
-  const speed = keys.ShiftLeft || keys.ShiftRight ? 9.6 : 6.3;
+  let wx = -sy * f + cy * s, wz = -cy * f - sy * s; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+  const speed = keys.ShiftLeft || keys.ShiftRight || vmove.sprint ? 9.6 : 6.3;
   const k = 1 - Math.exp(-(p.onGround ? 14 : 2.2) * dt);
   p.vel.x += (wx * speed - p.vel.x) * k; p.vel.z += (wz * speed - p.vel.z) * k;
   if (keys.Space && p.onGround) { p.vel.y = 6.4; p.onGround = false; }
@@ -1954,6 +2015,7 @@ addEventListener("resize", resize);
 
 function update(dt) {
   gameTime += dt;
+  if (IS_MOBILE) touchTick(dt);
   if (state === "playing" && !player.dead) stats.time += dt;
   updateDoors(dt);
   updatePlayer(dt);
@@ -1978,10 +2040,10 @@ function render() {
 function hudFrame(dt) {
   if (state === "menu") return;
   const locked = document.pointerLockElement === canvas;
-  const mode = locked ? "MOUSE CAPTURED" : fallback ? "JOYSTICK AIM (no capture)" : "MOUSE NOT CAPTURED";
+  const mode = IS_MOBILE ? "TOUCH CONTROLS" : locked ? "MOUSE CAPTURED" : fallback ? "JOYSTICK AIM (no capture)" : "MOUSE NOT CAPTURED";
   if (hudCache.mode !== mode) {
     hudCache.mode = mode; $("mmode").textContent = mode;
-    $("hint").classList.toggle("hidden", locked || !fallback);
+    $("hint").classList.toggle("hidden", IS_MOBILE || locked || !fallback);
     $("hint").classList.toggle("fade", true);
   }
   // one pointer only: the system cursor is hidden, the joystick position shows as a faint ring
@@ -2127,6 +2189,13 @@ $("wSaveFile").addEventListener("click", () => saveToFile("wonMsg"));
 /* ---------------- states & input ---------------- */
 function setState(s) {
   state = s;
+  if (IS_MOBILE && s !== "playing") { // drop every thumb when an overlay takes over
+    touchUI.move.id = -1; touchUI.move.mag = 0; touchUI.look.id = -1; touchUI.fireId = -1;
+    vmove.f = 0; vmove.s = 0; vmove.sprint = false; mouseDown = false; keys.Space = false;
+    if (touchUI.move.el) touchUI.move.el.classList.remove("on");
+    for (const id of ["tFire", "tJump", "tSwap"]) $(id).classList.remove("on");
+    if (touchUI.move.el) $("tLight").classList.toggle("on", flashlightOn);
+  }
   $("menu").classList.toggle("hidden", s !== "menu");
   $("pause").classList.toggle("hidden", s !== "paused");
   $("dead").classList.toggle("hidden", s !== "dead");
@@ -2147,7 +2216,7 @@ function winLevel() {
   sfx("win"); setState("won");
 }
 function readOpts() {
-  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked;
+  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value;
   opts.fov = +$("oFov").value; opts.res = +$("oRes").value; opts.vol = +$("oVol").value; opts.full = $("oFull").checked;
   opts.music = +$("oMusic").value; opts.levelMode = $("oLevel").value; opts.size = +$("oSize").value; level.size = opts.size; setMusicVolume();
   try { localStorage.setItem("gridhell-opts", JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -2155,7 +2224,7 @@ function readOpts() {
   resize();
 }
 function writeOpts() {
-  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert;
+  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1);
   $("oFov").value = String(opts.fov); $("oRes").value = String(opts.res); $("oVol").value = String(opts.vol); $("oFull").checked = opts.full !== false;
   $("oMusic").value = String(opts.music); $("oLevel").value = opts.levelMode === "random" ? "random" : "classic"; $("oSize").value = String(opts.size ?? 1); level.size = opts.size ?? 1;
 }
@@ -2167,9 +2236,11 @@ function lockFailed() {
   message("Mouse capture blocked here: joystick aiming is on.");
 }
 function tryLock() {
+  if (IS_MOBILE) return;
   try { const r = canvas.requestPointerLock(); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) { /* refused */ }
 }
 function requestLock() {
+  if (IS_MOBILE) { setState("playing"); return; } // touch needs no pointer capture
   if (fallback) { setState("playing"); tryLock(); return; }
   setState("starting");
   try {
@@ -2193,6 +2264,7 @@ function toggleFullscreen() {
   else { tryLock(); goFullscreen(); }
 }
 function enterPlay() {
+  if (IS_MOBILE) { setState("playing"); if (opts.full) goFullscreen(); return; }
   // pointer lock first: a fullscreen request uses up the click's permission in Chrome
   requestLock();
   if (opts.full) goFullscreen();
@@ -2216,7 +2288,7 @@ function retryLevel() { initAudio(); startLevel(levelStartInv); enterPlay(); }
 $("playBtn").addEventListener("click", begin);
 $("retryBtn").addEventListener("click", retryLevel);
 $("nextBtn").addEventListener("click", nextLevel);
-$("resumeBtn").addEventListener("click", () => { initAudio(); requestLock(); });
+$("resumeBtn").addEventListener("click", () => { initAudio(); if (IS_MOBILE) setState("playing"); else requestLock(); });
 for (const id of ["menuBtn", "dMenu", "wMenu"]) $(id).addEventListener("click", () => { setState("menu"); });
 
 addEventListener("keydown", (e) => {
@@ -2266,6 +2338,124 @@ addEventListener("mousemove", (e) => {
 });
 addEventListener("wheel", (e) => { if (state === "playing") cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 
+/* ---------------- mobile twin-thumb touch controls ----------------
+   Left half of the screen is a move stick that recentres wherever the thumb
+   lands; pushing it to the rim sprints. The right half is a look pad: drag to
+   aim (relative movement, like a mouse). FIRE / JUMP / WEAP / LIGHT / pause
+   buttons float at the edges. Only active on coarse-pointer touch devices. */
+const touchUI = {
+  move: { id: -1, cx: 0, cy: 0, mag: 0, ang: 0, R: 56, el: null, knob: null },
+  look: { id: -1, x: 0, y: 0 },
+  fireId: -1,
+};
+function toggleFlashTouch() {
+  flashlightOn = !flashlightOn; flashFlicker = 0.18; sfx("click");
+  message(flashlightOn ? "Flashlight on" : "Flashlight off");
+  $("tLight").classList.toggle("on", flashlightOn);
+}
+function initTouchControls() {
+  document.body.classList.add("touch");
+  $("deskCtrl").classList.add("hidden");
+  $("mobCtrl").classList.remove("hidden");
+  $("playBtn").textContent = "TAP TO PLAY";
+  $("resumeBtn").textContent = "TAP TO RESUME";
+  touchUI.move.el = $("tmove"); touchUI.move.knob = $("tknob");
+
+  const hold = (id, down, up) => {
+    const el = $(id);
+    el.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add("on"); down(); }, { passive: false });
+    const end = (e) => { e.preventDefault(); el.classList.remove("on"); if (up) up(); };
+    el.addEventListener("touchend", end, { passive: false });
+    el.addEventListener("touchcancel", end, { passive: false });
+  };
+  hold("tJump", () => { keys.Space = true; }, () => { keys.Space = false; });
+  hold("tSwap", () => { if (state === "playing") cycleWeapon(1); });
+  hold("tLight", toggleFlashTouch);
+  hold("tPause", () => {
+    if (state === "playing" || state === "starting") { mouseDown = false; setState("paused"); }
+    else if (state === "paused") setState("playing");
+  });
+  $("tFire").addEventListener("touchstart", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    $("tFire").classList.add("on");
+    if (state !== "playing") return;
+    if (touchUI.fireId === -1 && e.changedTouches.length) touchUI.fireId = e.changedTouches[0].identifier;
+    mouseDown = true;
+  }, { passive: false });
+
+  // prevent the long-press context menu and the double-tap zoom on Android
+  addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("dblclick", (e) => e.preventDefault());
+
+  const tpos = (t) => [t.clientX, t.clientY];
+  document.addEventListener("touchstart", (e) => {
+    if (!IS_MOBILE || state !== "playing" || player.dead) return;
+    for (const t of e.changedTouches) {
+      if (t.target && t.target.closest && t.target.closest(".tbtn")) continue; // buttons handle themselves
+      e.preventDefault();
+      const [x, y] = tpos(t), m = touchUI.move;
+      if (x < innerWidth * 0.45 && m.id === -1) {
+        // left thumb: the stick appears where the thumb lands
+        m.id = t.identifier; m.cx = x; m.cy = y; m.mag = 0;
+        m.el.style.left = x + "px"; m.el.style.top = y + "px";
+        m.knob.style.transform = "translate(0px, 0px)";
+        m.el.classList.add("on");
+      } else if (touchUI.look.id === -1 && t.identifier !== touchUI.fireId) {
+        // right thumb: relative look drag
+        touchUI.look.id = t.identifier; touchUI.look.x = x; touchUI.look.y = y;
+      }
+    }
+  }, { passive: false });
+  document.addEventListener("touchmove", (e) => {
+    if (!IS_MOBILE || state !== "playing" || player.dead) return;
+    for (const t of e.changedTouches) {
+      const [x, y] = tpos(t), m = touchUI.move, l = touchUI.look;
+      if (t.identifier === m.id) {
+        e.preventDefault();
+        let dx = x - m.cx, dy = y - m.cy;
+        const d = Math.hypot(dx, dy);
+        if (d > m.R) { // the base drifts along so the stick stays under the thumb
+          m.cx += (d - m.R) * dx / d; m.cy += (d - m.R) * dy / d;
+          m.el.style.left = m.cx + "px"; m.el.style.top = m.cy + "px";
+          dx = x - m.cx; dy = y - m.cy;
+        }
+        m.mag = Math.min(1, Math.hypot(dx, dy) / m.R); m.ang = Math.atan2(dy, dx);
+        m.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      } else if (t.identifier === l.id) {
+        e.preventDefault();
+        const dx = x - l.x, dy = y - l.y; l.x = x; l.y = y;
+        const s = 0.0048 * opts.tsens;
+        player.yaw -= dx * s;
+        player.pitch = clamp(player.pitch - dy * s * (opts.invert ? -1 : 1), -1.48, 1.48);
+        wpn.swayX = clamp(wpn.swayX - dx * 0.00025, -0.03, 0.03); wpn.swayY = clamp(wpn.swayY + dy * 0.00025, -0.03, 0.03);
+      }
+    }
+  }, { passive: false });
+  const touchEnd = (e) => {
+    for (const t of e.changedTouches) {
+      const m = touchUI.move;
+      if (t.identifier === m.id) {
+        m.id = -1; m.mag = 0; vmove.f = 0; vmove.s = 0; vmove.sprint = false;
+        m.el.classList.remove("on");
+      }
+      if (t.identifier === touchUI.look.id) touchUI.look.id = -1;
+      if (t.identifier === touchUI.fireId) { touchUI.fireId = -1; mouseDown = false; $("tFire").classList.remove("on"); }
+    }
+  };
+  document.addEventListener("touchend", touchEnd);
+  document.addEventListener("touchcancel", touchEnd);
+}
+function touchTick(dt) {
+  // ease the stick output towards its target so starting and stopping feel smooth
+  const m = touchUI.move;
+  const tf = m.id !== -1 ? Math.max(0, -Math.cos(m.ang)) * m.mag : 0;
+  const ts = m.id !== -1 ? Math.sin(m.ang) * m.mag : 0;
+  const k = Math.min(1, dt * 16);
+  vmove.f += (tf - vmove.f) * k; vmove.s += (ts - vmove.s) * k;
+  vmove.sprint = m.mag > 0.92;
+}
+if (IS_MOBILE) initTouchControls();
+
 /* ---------------- main loop ---------------- */
 writeOpts(); resize();
 loadMap(CLASSIC_MAP);
@@ -2284,7 +2474,7 @@ function frame(now) {
   render();
 }
 if (!TEST) requestAnimationFrame(frame);
-window.gridhell = { get yaw() { return player.yaw; }, get pitch() { return player.pitch; }, get stickRate() { return stick.rate; }, get mouseMode() { return document.pointerLockElement === canvas ? "captured" : fallback ? "free-cursor" : "none"; } };
+window.gridhell = { get yaw() { return player.yaw; }, get pitch() { return player.pitch; }, get stickRate() { return stick.rate; }, get touch() { return IS_MOBILE; }, get mouseMode() { return IS_MOBILE ? "touch" : document.pointerLockElement === canvas ? "captured" : fallback ? "free-cursor" : "none"; } };
 
 // test hooks (only with ?test in the URL)
 if (TEST) {
