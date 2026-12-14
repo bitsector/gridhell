@@ -1,0 +1,93 @@
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; color: #ddd; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+  canvas#game { display: block; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; image-rendering: pixelated; touch-action: none; }
+  button, select, input, textarea { touch-action: manipulation; }
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(40,0,0,0.35), rgba(0,0,0,0.8)); z-index: 20; }
+  .overlay.hidden, .hidden { display: none !important; }
+  .panel { max-height: calc(100vh - 24px); overflow-y: auto; max-width: 760px; width: calc(100% - 40px); padding: 26px 30px; background: rgba(10,8,8,0.82); border: 2px solid #5a1a14; box-shadow: 0 0 40px rgba(255,40,0,0.15); }
+  h1 { margin: 0; font-size: 64px; letter-spacing: 8px; color: #e0301e; text-shadow: 0 0 18px rgba(255,60,0,0.6), 3px 3px 0 #300; }
+  h2 { margin: 0 0 14px; font-size: 40px; color: #e0301e; letter-spacing: 4px; }
+  .sub { color: #a88; margin: 4px 0 18px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ctrl div { margin: 3px 0; font-size: 14px; }
+  .ctrl b { color: #ffcf5a; display: inline-block; min-width: 110px; }
+  .opt label { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; font-size: 14px; gap: 10px; }
+  .opt select, .opt input[type=range] { width: 150px; }
+  button.play { margin-top: 18px; width: 100%; padding: 14px; font: bold 22px "Courier New", monospace; letter-spacing: 4px; color: #fff; background: #8a1a10; border: 2px solid #e0301e; cursor: pointer; }
+  button.play:hover { background: #b0261a; }
+  .note { margin-top: 10px; font-size: 12px; color: #887; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .sbtn { flex: 1; min-width: 150px; padding: 9px 8px; font: bold 13px "Courier New", monospace; color: #ddd; background: #2a1a16; border: 1px solid #6a3a2a; cursor: pointer; }
+  .sbtn:hover { background: #3a221c; color: #fff; }
+  #codeText { width: 100%; height: 120px; margin-top: 10px; background: #0d0a09; color: #cfc; border: 1px solid #533; font: 11px monospace; word-break: break-all; }
+  #lvl { position: absolute; right: 12px; top: 40px; font-size: 11px; color: #c98; text-shadow: 1px 1px 0 #000; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); }
+  #cross::before, #cross::after { content: ""; position: absolute; background: rgba(255,255,255,0.85); box-shadow: 0 0 2px #000; }
+  #cross::before { left: 8px; top: 0; width: 2px; height: 18px; clip-path: polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%); }
+  #cross::after { top: 8px; left: 0; height: 2px; width: 18px; clip-path: polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%); }
+  #hitmark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%,-50%) rotate(45deg); opacity: 0; }
+  #hitmark::before, #hitmark::after { content: ""; position: absolute; background: #fff; }
+  #hitmark::before { left: 12px; top: 0; width: 2px; height: 26px; clip-path: polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%); }
+  #hitmark::after { top: 12px; left: 0; height: 2px; width: 26px; clip-path: polygon(0 0,30% 0,30% 100%,0 100%,0 0,70% 0,100% 0,100% 100%,70% 100%); }
+  #hitmark.head::before, #hitmark.head::after { background: #ff3b2a; }
+  #flash { position: absolute; inset: 0; opacity: 0; }
+  #dmgc { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #msgs { position: absolute; left: 14px; top: 10px; font-size: 15px; color: #ffd66a; text-shadow: 1px 1px 0 #000; }
+  #msgs div { transition: opacity 0.6s; }
+  #mmode { position: absolute; right: 12px; top: 26px; font-size: 11px; color: #aaa; text-shadow: 1px 1px 0 #000; }
+  #hint { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); max-width: 560px; font-size: 13px; color: #fff; background: rgba(120,20,10,0.75); padding: 6px 10px; border: 1px solid #f53; text-align: center; }
+  #stick { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border: 2px solid rgba(255,220,120,0.55); border-radius: 50%; display: none; }
+  #dz { position: absolute; left: 50%; top: 50%; width: 8%; aspect-ratio: 1; transform: translate(-50%,-50%); border: 1px dashed rgba(255,255,255,0.14); border-radius: 50%; display: none; }
+  #hint.fade { animation: hintfade 12s forwards; }
+  @keyframes hintfade { 0%, 75% { opacity: 1; } 100% { opacity: 0.25; } }
+
+  /* ---------------- mobile touch controls ---------------- */
+  #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; font-family: "Courier New", monospace; }
+  body.touch #touch { display: block; }
+  /* left thumb: virtual move stick. It recentres wherever the thumb lands. */
+  #tmove { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid rgba(255,255,255,0.22); border-radius: 50%; background: rgba(255,255,255,0.05); opacity: 0; transition: opacity 0.15s; }
+  #tmove.on { opacity: 1; }
+  #tknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,210,120,0.30); border: 2px solid rgba(255,220,140,0.6); }
+  .tbtn { position: absolute; width: 62px; height: 62px; border-radius: 50%; background: rgba(40,16,12,0.42); border: 2px solid rgba(255,120,90,0.45); color: rgba(255,220,190,0.9); font: bold 12px "Courier New", monospace; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: auto; touch-action: none; }
+  .tbtn.on { background: rgba(200,60,30,0.55); border-color: #ff8a6a; color: #fff; }
+  #tFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 88px; height: 88px; font-size: 15px; border-color: rgba(255,80,50,0.7); }
+  #tJump { right: calc(122px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
+  #tSwap { right: calc(20px + env(safe-area-inset-right)); bottom: calc(200px + env(safe-area-inset-bottom)); }
+  #tLight { right: calc(122px + env(safe-area-inset-right)); bottom: calc(140px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 11px; }
+  #tPause { position: absolute; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); width: 52px; height: 30px; border-radius: 6px; font-size: 13px; }
+  /* desktop-only extras tucked away on phones */
+  body.touch #mini, body.touch #fps, body.touch #mmode, body.touch #lvl, body.touch #hint, body.touch #stick, body.touch #dz { display: none !important; }
+  body.touch #bar { bottom: calc(4px + env(safe-area-inset-bottom)); padding: 3px 5px; gap: 4px; max-width: 62vw; }
+  body.touch .box { min-width: 52px; padding: 1px 4px; }
+  body.touch .box.small { display: none; }
+  body.touch .big { font-size: 22px; }
+  body.touch #arms { font-size: 13px; }
+  body.touch .lbl { font-size: 9px; }
+  body.touch #keybox .k { width: 14px; height: 20px; }
+  body.touch #msgs { font-size: 12px; }
+  @media (max-width: 760px) {
+    h1 { font-size: 38px; letter-spacing: 4px; }
+    h2 { font-size: 26px; }
+    .cols { grid-template-columns: 1fr; }
+    .panel { padding: 14px 16px; width: calc(100% - 20px); }
+    button.play { padding: 12px; font-size: 17px; }
+  }
+  #fps { position: absolute; right: 12px; top: 8px; font-size: 14px; color: #8f8; text-shadow: 1px 1px 0 #000; text-align: right; }
+  #mini { position: absolute; right: 12px; top: 58px; background: rgba(0,0,0,0.5); border: 1px solid #533; image-rendering: pixelated; }
+  #center { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); font-size: 26px; font-weight: bold; color: #ff5a3a; text-shadow: 2px 2px 0 #000; opacity: 0; transition: opacity 0.4s; white-space: nowrap; }
+  #bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(20,14,12,0.78); border: 2px solid #4a2c22; padding: 6px 8px; }
+  .box { min-width: 92px; padding: 2px 8px; border: 1px solid #3a2620; background: rgba(0,0,0,0.35); text-align: center; }
+  .lbl { font-size: 11px; color: #a98; letter-spacing: 2px; }
+  .big { font-size: 34px; font-weight: bold; color: #e02a1a; text-shadow: 2px 2px 0 #200; line-height: 1.05; }
+  .big.low { animation: blink 0.6s steps(2) infinite; }
+  @keyframes blink { 50% { color: #fff; } }
+  #arms { font-size: 18px; font-weight: bold; letter-spacing: 3px; margin-top: 4px; }
+  #arms span { color: #444; padding: 0 2px; }
+  #arms span.own { color: #ffcf5a; }
+  #arms span.cur { color: #000; background: #ffcf5a; }
+  .small { text-align: left; font-size: 12px; line-height: 1.45; min-width: 150px; }
+  .small b { color: #ffcf5a; }
+  #keybox .k { width: 22px; height: 30px; margin: 4px auto 0; border: 2px solid #333; border-radius: 3px; }
+  #keybox .k.have { background: #e0201a; border-color: #ff8a7a; box-shadow: 0 0 10px #f22; }
+  .stats div { font-size: 18px; margin: 6px 0; }
+  .stats b { color: #ffcf5a; }
