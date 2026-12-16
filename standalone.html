@@ -59,33 +59,53 @@
 
   /* ---------------- touch controls (phones and tablets) ---------------- */
   .panel { touch-action: pan-y; overscroll-behavior: contain; }
+  body.touch #playBtn { position: sticky; bottom: 0; box-shadow: 0 -10px 14px rgba(10,8,8,0.92); } /* PLAY stays in view while the options scroll */
+  #menu .fsRow { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); margin: 0; z-index: 25; } /* always in view */
+  #menu .fsRow .sbtn { padding: 8px 12px; flex: none; }
   body:not(.touch) .tonly, body.touch .donly { display: none !important; }
   /* full-screen input layer, shown only while playing on a touch device */
   #touch { position: fixed; inset: 0; z-index: 15; display: none; touch-action: none; -webkit-tap-highlight-color: transparent;
-    --R: 56px; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+    --R: 56px; --bs: 1; --bo: 1; /* stick radius, button size and opacity (set from Options) */ --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
     box-sizing: border-box; padding: var(--st) var(--sr) var(--sb) var(--sl); /* padding only so JS can read the safe areas */ }
   body.touch.playing #touch { display: block; }
   /* thumb sticks: a faint one rests in place, and it jumps to wherever the thumb lands */
   .tstick { position: absolute; left: 0; top: 0; width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1);
-    border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: radial-gradient(circle, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.1)); opacity: 0.4; pointer-events: none; }
-  .tstick.on { opacity: 1; }
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: radial-gradient(circle, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.1)); opacity: calc(0.4 * var(--bo)); pointer-events: none; }
+  .tstick.on, #tMove.autorun { opacity: var(--bo); }
   .tstick .knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: rgba(255,210,120,0.3); border: 2px solid rgba(255,220,140,0.7); }
   .tstick .lab { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 5px); font: bold 11px "Courier New", monospace; letter-spacing: 2px; color: rgba(255,225,200,0.75); text-shadow: 1px 1px 0 #000; white-space: nowrap; }
   .tstick.on .lab { display: none; }
   #tMove.sprint, .tstick.turn { border-color: #ff8a3a; box-shadow: 0 0 16px rgba(255,120,40,0.55); }
   #tMove.sprint .knob, .tstick.turn .knob { background: rgba(255,140,60,0.55); }
+  #tMove.autorun { border-color: #6f6; box-shadow: 0 0 16px rgba(80,255,100,0.5); }
+  #tMove.autorun .lab { color: #b8ffc0; }
+  /* sprint lock (auto-run): appears above the move stick while sprinting; let go on it to keep running */
+  #tRunLock { position: absolute; left: 0; top: 0; width: calc(var(--R) * 1.1); height: calc(var(--R) * 1.1); margin: calc(var(--R) * -0.55) 0 0 calc(var(--R) * -0.55);
+    border-radius: 50%; display: none; align-items: center; justify-content: center; text-align: center; border: 2px dashed rgba(120,255,140,0.75); background: rgba(10,40,14,0.45);
+    color: #b8ffc0; font: bold 11px "Courier New", monospace; line-height: 1.2; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+  #tRunLock.show { display: flex; }
+  #tRunLock.armed { background: rgba(40,160,60,0.75); border-style: solid; color: #fff; }
   #tFireRing { display: none; } #tFireRing.on { display: block; } /* shows while the right FIRE is being slid to aim */
-  .tbtn { position: absolute; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
-    background: rgba(40,16,12,0.45); border: 2px solid rgba(255,120,90,0.5); color: rgba(255,225,200,0.92); font: bold 12px "Courier New", monospace; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
+  .tbtn { position: absolute; width: calc(60px * var(--bs)); height: calc(60px * var(--bs)); border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; opacity: var(--bo);
+    background: rgba(40,16,12,0.45); border: 2px solid rgba(255,120,90,0.5); color: rgba(255,225,200,0.92); font: bold calc(12px * var(--bs)) "Courier New", monospace; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
   .tbtn::after { content: ""; position: absolute; inset: -9px; border-radius: inherit; } /* a slightly bigger hit area than the drawn circle */
   .tbtn.on { background: rgba(200,60,30,0.6); border-color: #ff8a6a; color: #fff; }
-  /* right-hand cluster: FIRE in the middle, JUMP under it, WEAP and LIGHT on the side the thumb comes from */
-  #touch { --fb: max(80px, 21%); }
-  #tFire { width: 90px; height: 90px; right: calc(16px + var(--sr)); bottom: calc(var(--fb) + var(--sb)); font-size: 16px; background: rgba(90,18,10,0.5); border: 3px solid rgba(255,80,50,0.8); }
-  #tJump { right: calc(31px + var(--sr)); bottom: calc(8px + var(--sb)); }
-  #tWeap { right: calc(122px + var(--sr)); bottom: calc(var(--fb) + 15px + var(--sb)); }
-  #tLight { width: 50px; height: 50px; font-size: 10px; right: calc(127px + var(--sr)); bottom: calc(var(--fb) + 88px + var(--sb)); }
-  #tFireL { width: 72px; height: 72px; left: calc(18px + var(--sl)); top: max(28%, 118px); font-size: 14px; background: rgba(90,18,10,0.45); border: 3px solid rgba(255,80,50,0.7); }
+  /* right-hand cluster: FIRE in the middle, JUMP under it, LIGHT on the side the thumb comes from */
+  #touch { --fb: max(calc(16px + 70px * var(--bs)), 21%); }
+  #tFire { width: calc(90px * var(--bs)); height: calc(90px * var(--bs)); right: calc(16px + var(--sr)); bottom: calc(var(--fb) + var(--sb)); font-size: calc(16px * var(--bs)); background: rgba(90,18,10,0.5); border: 3px solid rgba(255,80,50,0.8); }
+  #tJump { right: calc(16px + 15px * var(--bs) + var(--sr)); bottom: calc(8px + var(--sb)); }
+  #tLight { width: calc(54px * var(--bs)); height: calc(54px * var(--bs)); font-size: calc(10px * var(--bs)); right: calc(16px + 106px * var(--bs) + var(--sr)); bottom: calc(var(--fb) + 18px * var(--bs) + var(--sb)); }
+  #tFireL { width: calc(72px * var(--bs)); height: calc(72px * var(--bs)); left: calc(18px + var(--sl)); top: max(28%, 118px); font-size: calc(14px * var(--bs)); background: rgba(90,18,10,0.45); border: 3px solid rgba(255,80,50,0.7); }
+  /* weapon slots along the bottom: tap one to switch */
+  #tSlots { position: absolute; left: 50%; bottom: calc(6px + var(--sb)); transform: translateX(-50%); display: flex; gap: 6px; opacity: var(--bo); }
+  .tslot { position: relative; min-width: calc(66px * var(--bs)); height: calc(34px * var(--bs)); padding: 0 6px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 6px; background: rgba(20,10,8,0.55); border: 2px solid rgba(255,120,90,0.4); color: rgba(255,225,200,0.85); font: bold calc(10px * var(--bs)) "Courier New", monospace; line-height: 1.15; text-shadow: 1px 1px 0 #000; }
+  .tslot b { font-size: calc(11px * var(--bs)); letter-spacing: 1px; }
+  .tslot i { font-style: normal; }
+  .tslot.cur { border-color: #ffcf5a; color: #fff; background: rgba(120,60,10,0.6); }
+  .tslot.dry i { color: #ff6a5a; }
+  .tslot.on { background: rgba(200,60,30,0.6); }
+  .tslot::after { content: ""; position: absolute; inset: -6px -3px; }
   #tLight.lit { border-color: #fff2a0; color: #fff2a0; }
   #tPause, #tMap { width: 46px; height: 32px; border-radius: 7px; top: calc(8px + var(--st)); font-size: 13px; }
   #tPause { left: calc(10px + var(--sl)); }
@@ -111,6 +131,7 @@
     body.touch #mini { top: calc(96px + env(safe-area-inset-top, 0px)); }
     body.touch #fps { top: calc(96px + env(safe-area-inset-top, 0px)); right: calc(130px + env(safe-area-inset-right, 0px)); }
     body.touch #msgs { top: calc(96px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 150px); }
+    #tSlots { bottom: calc(80px * var(--bs) + var(--sb)); }
   }
   @media (max-width: 760px) {
     h1 { font-size: 38px; letter-spacing: 4px; }
@@ -127,7 +148,6 @@
     body.touch .sub { margin: 2px 0 8px; font-size: 13px; }
     body.touch .ctrl div, body.touch .opt label { font-size: 12px; margin: 2px 0; }
     body.touch button.play { margin-top: 8px; padding: 9px; font-size: 17px; }
-    body.touch #playBtn { position: sticky; bottom: 0; box-shadow: 0 -10px 14px rgba(10,8,8,0.92); }
     body.touch .stats div { font-size: 14px; margin: 3px 0; }
     body.touch .sbtn { padding: 7px 6px; }
   }
@@ -194,10 +214,11 @@
   <div class="tbtn" id="tFire">FIRE</div>
   <div class="tbtn" id="tFireL">FIRE</div>
   <div class="tbtn" id="tJump">JUMP</div>
-  <div class="tbtn" id="tWeap">WEAP</div>
   <div class="tbtn" id="tLight">LIGHT</div>
   <div class="tbtn" id="tPause">| |</div>
   <div class="tbtn" id="tMap">MAP</div>
+  <div id="tSlots"></div>
+  <div id="tRunLock">RUN<br>LOCK</div>
   <div id="rotate">Turn your phone sideways<br>for the best view</div>
 </div>
 
@@ -224,11 +245,12 @@
       </div>
       <div class="ctrl hidden" id="mobCtrl">
         <div><b>Left thumb</b> move (past the ring: sprint)</div>
+        <div><b>RUN LOCK</b> sprint up onto it and let go to keep running; tap the left side to stop</div>
         <div><b>Right thumb</b> drag to aim, push past the ring to keep turning</div>
         <div><b>FIRE (right)</b> hold to shoot, slide to aim</div>
         <div><b>FIRE (left)</b> shoot while the right thumb aims</div>
         <div><b>JUMP</b> jump</div>
-        <div><b>WEAP</b> next weapon (or tap 1-4 up top)</div>
+        <div><b>Bottom slots</b> tap a weapon to switch</div>
         <div><b>LIGHT</b> flashlight on/off</div>
         <div><b>MAP</b> minimap on/off</div>
         <div><b>| |</b> pause, save, load</div>
@@ -239,8 +261,13 @@
         <label class="donly">Mouse sensitivity <input id="oSens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
         <label><span id="invLbl">Invert mouse Y</span> <input id="oInv" type="checkbox"></label>
         <label class="tonly">Aim sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+        <label class="tonly">Aim assist <input id="oAssist" type="checkbox" checked></label>
         <label class="tonly">Auto-fire at enemies under the crosshair <input id="oAuto" type="checkbox"></label>
-        <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe, push out to keep turning</option><option value="stick">Joystick (hold to turn)</option></select></label>
+        <label class="tonly">Gyroscope (tilt to aim) <select id="oGyro"><option value="off" selected>Off</option><option value="on">Always on</option></select></label>
+        <label class="tonly">Gyroscope sensitivity <input id="oGSens" type="range" min="0.5" max="3" step="0.1" value="1.5"></label>
+        <label class="tonly">Button size <input id="oBSize" type="range" min="0.8" max="1.2" step="0.05" value="1"></label>
+        <label class="tonly">Button opacity <input id="oBOpac" type="range" min="0.3" max="1" step="0.05" value="1"></label>
+        <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe + keep turning</option><option value="stick">Joystick (hold to turn)</option></select></label>
         <label>Field of view <input id="oFov" type="range" min="70" max="115" step="1" value="95"></label>
         <label>Resolution <select id="oRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5" selected>50% (retro)</option><option value="0.33">33% (chunky)</option></select></label>
         <label>Volume <input id="oVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
@@ -253,6 +280,7 @@
     </div>
     <button class="play" id="playBtn">CLICK TO PLAY</button>
     <div class="row"><button class="sbtn" id="mLoadFile">Load save file</button><button class="sbtn" id="mQuickLoad">Continue quick save</button><button class="sbtn" id="mCode">Load from save code</button></div>
+    <div class="row tonly fsRow"><button class="sbtn fsBtn">Exit fullscreen</button></div>
     <div class="note" id="menuMsg"></div>
     <div class="note hidden" id="iosNote">iPhone: Safari can't show web games fullscreen. For a full-screen game, tap Share, then Add to Home Screen, and start GRIDHELL from your home screen.</div>
     <div class="note">Goal: find the red key, open the red door, kill the Warden, step on the green EXIT pad. Shoot barrels. Aim for heads (2x damage).</div>
@@ -263,6 +291,7 @@
   <button class="play" id="resumeBtn">CLICK TO RESUME</button>
   <div class="row"><button class="sbtn" id="pQuickSave">Quick save (F6)</button><button class="sbtn" id="pSaveFile">Save to file</button><button class="sbtn" id="pCopyCode">Copy save code</button></div>
   <div class="row"><button class="sbtn" id="pQuickLoad">Quick load (F9)</button><button class="sbtn" id="pLoadFile">Load save file</button><button class="sbtn" id="pCode">Load from save code</button></div>
+  <div class="row tonly fsRow"><button class="sbtn fsBtn">Exit fullscreen</button></div>
   <div class="note" id="pauseMsg"></div>
   <button class="play" id="menuBtn" style="background:#333;border-color:#666">MAIN MENU</button></div></div>
 <div id="dead" class="overlay hidden"><div class="panel" style="text-align:center"><h2>YOU DIED</h2><div class="stats" id="deadStats"></div><button class="play" id="retryBtn">TRY AGAIN</button>
@@ -830,7 +859,7 @@ const haloPlasma = new THREE.SpriteMaterial({ map: T.halo, color: 0x30c8ff, blen
 
 /* ---------------- game state ---------------- */
 const DIFFS = [{ dmg: 0.55, react: 1.3, name: "Easy" }, { dmg: 1, react: 1, name: "Normal" }, { dmg: 1.45, react: 0.8, name: "Hard" }];
-const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", autofire: false, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
+const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", autofire: false, assist: true, gyro: "off", gsens: 1.5, bsize: 1, bopac: 1, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem("gridhell-opts") || "{}")); } catch (e) { /* storage unavailable */ }
 /* Phones and tablets get on-screen thumb controls and never use pointer lock.
    Detection: a touch screen whose main pointer is a finger (this also catches
@@ -1570,6 +1599,8 @@ const touchUI = {
   aim: { id: null },  // the finger on the aim stick (its position lives in its role)
   fireCount: 0,      // fingers holding a FIRE button
   autoFiring: false, // auto-fire option: an enemy is under the crosshair
+  autorun: false,    // sprint lock: keeps running forward with no thumb on the stick
+  assistSlow: 1,     // aim assist: swipe speed factor, below 1 while the crosshair is on an enemy
 };
 let mouseDown = false, rightDown = false;
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
@@ -2265,6 +2296,7 @@ function setState(s) {
   if (IS_MOBILE) { // every thumb is let go whenever the state changes, so no input sticks
     document.body.classList.toggle("playing", s === "playing"); // first, so the controls can be measured
     touchReleaseAll();
+    if (s === "playing") touchLayout(); // applies the button size and opacity options
   }
   $("menu").classList.toggle("hidden", s !== "menu");
   $("pause").classList.toggle("hidden", s !== "paused");
@@ -2286,7 +2318,8 @@ function winLevel() {
   sfx("win"); setState("won");
 }
 function readOpts() {
-  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value; opts.autofire = $("oAuto").checked;
+  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value; opts.autofire = $("oAuto").checked; opts.assist = $("oAssist").checked;
+  opts.gyro = $("oGyro").value; opts.gsens = +$("oGSens").value; opts.bsize = +$("oBSize").value; opts.bopac = +$("oBOpac").value;
   opts.fov = +$("oFov").value; opts.res = +$("oRes").value; opts.vol = +$("oVol").value; opts.full = $("oFull").checked;
   opts.music = +$("oMusic").value; opts.levelMode = $("oLevel").value; opts.size = +$("oSize").value; level.size = opts.size; setMusicVolume();
   try { localStorage.setItem("gridhell-opts", JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -2294,7 +2327,8 @@ function readOpts() {
   resize();
 }
 function writeOpts() {
-  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe"; $("oAuto").checked = !!opts.autofire;
+  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe"; $("oAuto").checked = !!opts.autofire; $("oAssist").checked = opts.assist !== false;
+  $("oGyro").value = opts.gyro === "on" ? "on" : "off"; $("oGSens").value = String(opts.gsens ?? 1.5); $("oBSize").value = String(opts.bsize ?? 1); $("oBOpac").value = String(opts.bopac ?? 1);
   $("oFov").value = String(opts.fov); $("oRes").value = String(opts.res); $("oVol").value = String(opts.vol); $("oFull").checked = opts.full !== false;
   $("oMusic").value = String(opts.music); $("oLevel").value = opts.levelMode === "random" ? "random" : "classic"; $("oSize").value = String(opts.size ?? 1); level.size = opts.size ?? 1;
 }
@@ -2418,6 +2452,9 @@ addEventListener("wheel", (e) => { if (state === "playing") cycleWeapon(e.deltaY
    Right FIRE: hold to shoot and slide to aim, with the same rules, so one
    thumb can aim and shoot. Left FIRE only shoots (as in PUBG / COD Mobile),
    for the left thumb or index finger while the right thumb aims.
+   Also from PUBG Mobile: sprint lock (slide the move stick up onto RUN LOCK
+   and let go to keep running), weapon slots along the bottom, aim assist,
+   and optional gyroscope aiming.
    Touch events are used instead of pointer events because preventDefault on
    touchstart is what stops iOS Safari's edge-swipe back, double-tap zoom and
    pinch zoom. Nothing here runs on a desktop. */
@@ -2427,7 +2464,9 @@ const SPRINT_ON = 1.25, SPRINT_OFF = 1.1, LEASH = 1.6; // move stick distances, 
 const FIRE_DRAG = 8;                                   // px a thumb on FIRE must travel before it aims
 const EDGE = 18;                                       // px from the screen edge that count as a full sideways push
 const TURN_RATE = 3.0;                                 // rad/s while an aim thumb is pushed fully past its ring
-const _tEye = new THREE.Vector3(), _tDir = new THREE.Vector3();
+const LOCK_D = 2.3, LOCK_R = 0.75, LEASH_UP = 2.9;     // sprint lock: icon distance above the stick, its catch radius, how far up a thumb may go (radii)
+const SLOT_NAMES = { 1: "PISTOL", 2: "SHOTGUN", 3: "CHAINGUN", 4: "PLASMA" };
+const _tEye = new THREE.Vector3(), _tDir = new THREE.Vector3(), _tTo = new THREE.Vector3();
 function safeInsets() {
   // #touch is padded by the notch / home-bar safe areas; read them back as pixels
   const cs = getComputedStyle(TE.layer);
@@ -2443,18 +2482,30 @@ function stickRest(which) {
   const R = touchUI.R, W = innerWidth, H = innerHeight, sa = safeInsets();
   let x = sa.l + Math.max(R + 26, W * 0.14), y = H - sa.b - Math.max(R + 36, H * 0.3);
   if (which === "aim") {
-    const c = TE.weap.getBoundingClientRect(), f = TE.fire.getBoundingClientRect(); // keep clear of the buttons
+    const c = TE.light.getBoundingClientRect(), f = TE.fire.getBoundingClientRect(); // keep clear of the buttons
     if (W >= H) x = Math.max(W * 0.42 + R + 8, Math.min(W * 0.64, Math.min(c.left, TE.jump.getBoundingClientRect().left) - R - 18));
     else { x = W - sa.r - R - 24; y = Math.min(y, f.top - R - 70); }
   }
+  const sb = TE.slotsBar.getBoundingClientRect(); // stay above the weapon slots...
+  if (sb.height) y = Math.min(y, sb.top - R - 4);
+  if (which === "move") y = Math.max(y, TE.fireL.getBoundingClientRect().bottom + R + 4); // ...and below the left FIRE
   const el = which === "move" ? TE.move : TE.aim;
   stickShow(el, x, y, 0, 0, false);
   el.classList.remove("sprint", "turn");
+  if (which === "move") {
+    el.classList.toggle("autorun", touchUI.autorun);
+    el.lastElementChild.textContent = touchUI.autorun ? "AUTO-RUN: TAP TO STOP" : "MOVE";
+    TE.lock.classList.remove("show", "armed");
+  }
 }
 function touchLayout() {
   if (!TE) return;
+  const bs = clamp(opts.bsize || 1, 0.8, 1.2); // buttons only: the sticks are sized by the screen
   touchUI.R = Math.round(clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 80));
   TE.layer.style.setProperty("--R", touchUI.R + "px");
+  TE.layer.style.setProperty("--bs", String(bs));
+  TE.layer.style.setProperty("--bo", String(clamp(opts.bopac || 1, 0.3, 1)));
+  touchUI.slotKey = ""; updateSlots(); // the slots must be in place before the resting sticks are placed
   if (touchUI.move.id === null) stickRest("move");
   if (touchUI.aim.id === null) stickRest("aim");
 }
@@ -2462,7 +2513,7 @@ function touchLook(dx, dy) {
   if (player.dead) return;
   // measured against the long screen edge, the same swipe turns the same angle on any phone:
   // one full screen width is about 290 degrees at sensitivity 1
-  const k = Math.PI * 1.6 / Math.max(innerWidth, innerHeight) * (opts.tsens || 1);
+  const k = Math.PI * 1.6 / Math.max(innerWidth, innerHeight) * (opts.tsens || 1) * (opts.assist ? touchUI.assistSlow : 1);
   player.yaw -= dx * k;
   player.pitch = clamp(player.pitch - dy * k * (opts.invert ? -1 : 1), -1.48, 1.48);
   wpn.swayX = clamp(wpn.swayX - dx * 0.00025, -0.03, 0.03); wpn.swayY = clamp(wpn.swayY + dy * 0.00025, -0.03, 0.03);
@@ -2498,7 +2549,6 @@ function pressButton(btn, id, x, y) {
     case "tFire": r.role = "fire"; r.aims = true; touchUI.fireCount++; syncFire(); break;
     case "tFireL": r.role = "fire"; touchUI.fireCount++; syncFire(); break;
     case "tJump": r.role = "jump"; keys.Space = true; break;
-    case "tWeap": cycleWeapon(1); break;
     case "tLight": toggleFlashlightTouch(); break;
     case "tMap": showMap = !showMap; break;
     case "tPause": pauseFromTouch(); break;
@@ -2509,6 +2559,8 @@ function onTouchStart(e) {
   if (state !== "playing" || player.dead) return;
   for (const t of e.changedTouches) {
     const id = t.identifier, x = t.clientX, y = t.clientY;
+    const slotEl = t.target && t.target.closest ? t.target.closest(".tslot") : null;
+    if (slotEl) { selectSlot(+slotEl.dataset.s); slotEl.classList.add("on"); touchUI.roles.set(id, { role: "tap", el: slotEl }); continue; }
     const btn = t.target && t.target.closest ? t.target.closest(".tbtn") : null;
     if (btn) { pressButton(btn, id, x, y); continue; }
     const slot = armsSlotAt(x, y);
@@ -2516,7 +2568,9 @@ function onTouchStart(e) {
     const m = touchUI.move;
     if (x < innerWidth * 0.42) {
       if (m.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
-      m.id = id; m.bx = m.x = x; m.by = m.y = y; m.sprint = false;
+      touchUI.autorun = false; // touching the move side stops auto-run, and the thumb takes over
+      TE.move.classList.remove("autorun"); TE.move.lastElementChild.textContent = "MOVE";
+      m.id = id; m.bx = m.x = x; m.by = m.y = y; m.sprint = false; m.armed = false;
       touchUI.roles.set(id, { role: "move" });
       stickShow(TE.move, x, y, 0, 0, true);
     } else {
@@ -2537,15 +2591,23 @@ function onTouchMove(e) {
     if (r.role === "move") {
       const m = touchUI.move;
       let dx = x - m.bx, dy = y - m.by, d = Math.hypot(dx, dy);
-      if (d > LEASH * R) { // the stick follows a thumb that wanders far off
-        const k = (d - LEASH * R) / d; m.bx += dx * k; m.by += dy * k;
-        dx = x - m.bx; dy = y - m.by; d = LEASH * R;
+      // a sprinting thumb heading up may travel further, to reach RUN LOCK
+      const lim = (m.sprint && dy < 0 && Math.abs(dx) < -dy * 0.7 ? LEASH_UP : LEASH) * R;
+      if (d > lim) { // the stick follows a thumb that wanders far off
+        const k = (d - lim) / d; m.bx += dx * k; m.by += dy * k;
+        dx = x - m.bx; dy = y - m.by; d = lim;
       }
       m.x = x; m.y = y;
       if (d > SPRINT_ON * R) m.sprint = true; else if (d < SPRINT_OFF * R) m.sprint = false;
       const kc = d > R ? R / d : 1;
       stickShow(TE.move, m.bx, m.by, dx * kc, dy * kc, true);
       TE.move.classList.toggle("sprint", m.sprint);
+      // RUN LOCK sits above the stick while sprinting; a thumb let go on it locks the sprint
+      const lx = m.bx, ly = m.by - LOCK_D * R;
+      m.armed = m.sprint && Math.hypot(x - lx, y - ly) < LOCK_R * R;
+      TE.lock.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
+      TE.lock.classList.toggle("show", m.sprint);
+      TE.lock.classList.toggle("armed", m.armed);
     } else if (r.aims) {
       // a thumb held on FIRE aims once it really moves, so a plain press never nudges the aim
       if (!r.drag && Math.hypot(x - r.bx, y - r.by) > FIRE_DRAG) r.drag = true;
@@ -2574,7 +2636,12 @@ function onTouchEnd(e) {
 function touchRelease(id) {
   const r = touchUI.roles.get(id); if (!r) return;
   touchUI.roles.delete(id);
-  if (r.role === "move") { touchUI.move.id = null; touchUI.move.sprint = false; vmove.f = 0; vmove.s = 0; vmove.sprint = false; if (TE) stickRest("move"); }
+  if (r.role === "move") {
+    const m = touchUI.move;
+    if (m.armed && state === "playing") touchUI.autorun = true; // let go on RUN LOCK: keep running
+    m.id = null; m.sprint = false; m.armed = false; vmove.f = 0; vmove.s = 0; vmove.sprint = false;
+    if (TE) stickRest("move");
+  }
   else if (r.role === "aim") { touchUI.aim.id = null; if (TE) stickRest("aim"); }
   else if (r.role === "fire") {
     touchUI.fireCount = Math.max(0, touchUI.fireCount - 1); syncFire();
@@ -2586,8 +2653,8 @@ function touchRelease(id) {
 function touchReleaseAll() {
   if (!IS_MOBILE) return;
   for (const id of Array.from(touchUI.roles.keys())) touchRelease(id);
-  touchUI.move.id = null; touchUI.aim.id = null; touchUI.move.sprint = false;
-  touchUI.fireCount = 0; touchUI.autoFiring = false; mouseDown = false;
+  touchUI.move.id = null; touchUI.aim.id = null; touchUI.move.sprint = false; touchUI.move.armed = false;
+  touchUI.fireCount = 0; touchUI.autoFiring = false; touchUI.autorun = false; touchUI.assistSlow = 1; mouseDown = false;
   vmove.f = 0; vmove.s = 0; vmove.sprint = false;
   if (TE) { stickRest("move"); stickRest("aim"); TE.fireRing.classList.remove("on", "turn"); }
 }
@@ -2601,9 +2668,11 @@ function touchTick(dt) {
       tf = -dy / d * v; ts = dx / d * v;                   // thumb up = forward, thumb right = strafe right
     }
   }
+  if (touchUI.autorun && m.id === null) { tf = 1; ts = 0; }  // sprint lock: straight ahead, steered by aiming
+  if (touchUI.autorun && player.dead) touchUI.autorun = false;
   const k = Math.min(1, dt * 20); // a touch of smoothing against thumb jitter
   vmove.f += (tf - vmove.f) * k; vmove.s += (ts - vmove.s) * k;
-  vmove.sprint = m.id !== null && m.sprint;
+  vmove.sprint = (m.id !== null && m.sprint) || (touchUI.autorun && m.id === null);
   // aiming thumbs: past the ring the view keeps turning; joystick mode turns by how far the stick is pushed
   let turn = 0;
   const sens = opts.tsens || 1;
@@ -2622,6 +2691,7 @@ function touchTick(dt) {
     ringOf(r).classList.toggle("turn", p !== 0);
   }
   if (turn && live) player.yaw -= clamp(turn, -1, 1) * TURN_RATE * sens * dt;
+  aimAssist(dt, live);
   // auto-fire option: shoot while an enemy is under the crosshair (walls block it)
   touchUI.autoFiring = false;
   if (opts.autofire && live) {
@@ -2629,7 +2699,98 @@ function touchTick(dt) {
     touchUI.autoFiring = !!hit && hit.type === "enemy";
   }
   if (live) syncFire();
-  if (TE) TE.light.classList.toggle("lit", flashlightOn);
+  if (TE) { TE.light.classList.toggle("lit", flashlightOn); updateSlots(); }
+}
+function assistTarget() {
+  // the enemy nearest the crosshair, inside a cone about a body's width around it, and in sight
+  eyePos(_tEye); aimDir(_tDir);
+  let best = null, bestA = Infinity;
+  for (const e of enemies) {
+    if (e.state === "dead") continue;
+    const tx = e.pos.x - _tEye.x, ty = e.def.h * 0.6 - _tEye.y, tz = e.pos.z - _tEye.z, d = Math.hypot(tx, ty, tz);
+    if (d > 30 || d < 0.8) continue; // close and medium range only, as in PUBG Mobile
+    const a = Math.acos(clamp((tx * _tDir.x + ty * _tDir.y + tz * _tDir.z) / d, -1, 1));
+    const cone = clamp(Math.atan2(1.2, d), 0.05, 0.16);
+    if (a < cone && a < bestA) { bestA = a; best = { e, d, tx, ty, tz, a, cone }; }
+  }
+  if (!best) return null;
+  _tTo.set(best.tx, best.ty, best.tz).multiplyScalar(1 / best.d);
+  const hit = raycast(_tEye, _tTo, best.d + 0.5, { enemies: true });
+  return hit && hit.type === "enemy" && hit.obj === best.e ? best : null;
+}
+function aimAssist(dt, live) {
+  // Aim assist: the swipe slows down over an enemy, and while the player is aiming or
+  // moving, the crosshair drifts gently toward the enemy's body. Never on its own.
+  touchUI.assistSlow = 1;
+  if (!opts.assist || !live) return;
+  const t = assistTarget(); if (!t) return;
+  touchUI.assistSlow = 0.55;
+  let active = touchUI.move.id !== null || touchUI.autorun;
+  for (const r of touchUI.roles.values()) if (r.aims && r.drag) active = true;
+  if (!active) return;
+  const strength = 1 - t.a / t.cone, step = (0.25 + 0.55 * strength) * dt; // up to about 0.8 rad/s
+  const wantYaw = Math.atan2(-t.tx, -t.tz), wantPitch = Math.atan2(t.ty, Math.hypot(t.tx, t.tz));
+  let dy = wantYaw - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  player.yaw += clamp(dy, -step, step);
+  player.pitch = clamp(player.pitch + clamp(wantPitch - player.pitch, -step * 0.6, step * 0.6), -1.48, 1.48);
+}
+function updateSlots() {
+  // weapon slots along the bottom: only weapons the player has, the current one lit, ammo shown
+  const cur = wpn.switching ? wpn.switching.to : player.cur;
+  let key = cur;
+  for (let n = 1; n <= 4; n++) { const w = SLOT[n]; key += "|" + (player.has[w] ? player.ammo[WEAP[w].ammo] : "-"); }
+  if (key === touchUI.slotKey) return;
+  touchUI.slotKey = key;
+  for (const el of TE.slots) {
+    const w = SLOT[+el.dataset.s], has = !!player.has[w], ammo = has ? player.ammo[WEAP[w].ammo] : 0;
+    el.style.display = has ? "" : "none";
+    el.classList.toggle("cur", w === cur);
+    el.classList.toggle("dry", has && ammo < WEAP[w].cost);
+    el.lastElementChild.textContent = String(ammo);
+  }
+}
+/* gyroscope aiming (option): turning or tilting the phone turns the view.
+   rotationRate is in degrees per second around the phone's own axes, so it is
+   mapped to the screen's current rotation first. */
+function screenAngle() {
+  const a = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (typeof window.orientation === "number" ? window.orientation : 0);
+  return ((a % 360) + 360) % 360;
+}
+function onMotion(e) {
+  if (opts.gyro !== "on" || state !== "playing" || player.dead || !e.rotationRate) return;
+  let dt = e.interval; // ms in the spec; some older Safari versions give seconds
+  dt = dt > 0.5 ? dt / 1000 : dt > 0 ? dt : 0.016;
+  dt = Math.min(dt, 0.1);
+  const rr = e.rotationRate, ang = screenAngle(), b = rr.beta || 0, g = rr.gamma || 0;
+  // yaw and pitch rates of the view, in degrees per second (right turn = negative yaw, look up = positive pitch)
+  let yawR, pitchR;
+  if (ang === 90) { yawR = b; pitchR = -g; }        // landscape, phone turned counter-clockwise
+  else if (ang === 270) { yawR = -b; pitchR = g; }  // landscape, phone turned clockwise
+  else if (ang === 180) { yawR = -g; pitchR = -b; } // upside down
+  else { yawR = g; pitchR = b; }                    // portrait
+  const dead = (v) => (Math.abs(v) < 0.6 ? 0 : v);  // ignore sensor noise when the phone is still
+  const k = Math.PI / 180 * dt * (opts.gsens || 1.5);
+  player.yaw += dead(yawR) * k;
+  player.pitch = clamp(player.pitch + dead(pitchR) * k * (opts.invert ? -1 : 1), -1.48, 1.48);
+}
+function requestGyro() {
+  // iPhone asks permission for motion sensors, and only from a tap
+  try {
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") {
+      DeviceMotionEvent.requestPermission().then((r) => { if (r !== "granted") message("Gyroscope: motion access was not allowed"); }, () => {});
+    }
+  } catch (e) { /* not supported */ }
+}
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function exitFullscreenTouch() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* not locked */ }
+  try {
+    const r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen();
+    if (r && r.catch) r.catch(() => {});
+  } catch (e) { /* not in fullscreen */ }
+}
+function updateFsButtons() {
+  for (const b of document.querySelectorAll(".fsBtn")) b.textContent = isFullscreen() ? "Exit fullscreen" : "Go fullscreen";
 }
 function goFullscreenTouch() {
   // Android: fullscreen, then lock to landscape (Chrome allows the lock only in fullscreen).
@@ -2642,7 +2803,7 @@ function goFullscreenTouch() {
   try { const r = req.call(el, { navigationUI: "hide" }); if (r && r.then) r.then(lock, () => {}); else setTimeout(lock, 300); } catch (e) { /* refused */ }
 }
 function initTouchControls() {
-  TE = { layer: $("touch"), move: $("tMove"), aim: $("tAim"), light: $("tLight"), weap: $("tWeap"), fire: $("tFire"), jump: $("tJump"), fireRing: $("tFireRing"), arms: Array.from(document.querySelectorAll("#arms span")) };
+  TE = { layer: $("touch"), move: $("tMove"), aim: $("tAim"), light: $("tLight"), fire: $("tFire"), jump: $("tJump"), fireRing: $("tFireRing"), lock: $("tRunLock"), slots: [], slotsBar: $("tSlots"), fireL: $("tFireL"), arms: Array.from(document.querySelectorAll("#arms span")) };
   document.body.classList.add("touch");
   $("deskCtrl").classList.add("hidden");
   $("mobCtrl").classList.remove("hidden");
@@ -2654,6 +2815,25 @@ function initTouchControls() {
   const installed = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
   $("fullRow").classList.toggle("hidden", !canFull);
   $("iosNote").classList.toggle("hidden", canFull || installed || !/iPhone|iPod/i.test(navigator.userAgent));
+  // weapon slots
+  for (let n = 1; n <= 4; n++) {
+    const el = document.createElement("div");
+    el.className = "tslot"; el.dataset.s = String(n);
+    el.innerHTML = `<b>${SLOT_NAMES[n]}</b><i>0</i>`;
+    $("tSlots").appendChild(el); TE.slots.push(el);
+  }
+  // Exit fullscreen / Go fullscreen, in the main menu and the pause menu
+  for (const row of document.querySelectorAll(".fsRow")) row.classList.toggle("hidden", !canFull);
+  for (const b of document.querySelectorAll(".fsBtn")) b.addEventListener("click", () => { if (isFullscreen()) exitFullscreenTouch(); else goFullscreenTouch(); });
+  document.addEventListener("fullscreenchange", updateFsButtons);
+  document.addEventListener("webkitfullscreenchange", updateFsButtons);
+  updateFsButtons();
+  // gyroscope: iPhone needs the permission asked from a tap
+  addEventListener("devicemotion", onMotion);
+  const askGyro = () => { if ($("oGyro").value === "on") requestGyro(); };
+  $("oGyro").addEventListener("change", askGyro);
+  $("playBtn").addEventListener("click", askGyro);
+  $("resumeBtn").addEventListener("click", askGyro);
   const nb = { passive: false }; // listeners must be able to call preventDefault
   TE.layer.addEventListener("touchstart", onTouchStart, nb);
   TE.layer.addEventListener("touchmove", onTouchMove, nb);
