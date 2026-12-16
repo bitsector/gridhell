@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GRIDHELL - a small Three.js shooter</title>
+<!-- installable: on Android and iPhone, "Add to Home Screen" opens the game without browser bars -->
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GRIDHELL">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; color: #ddd; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
   canvas#game { display: block; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; image-rendering: pixelated; touch-action: none; }
@@ -48,36 +57,77 @@
   #hint.fade { animation: hintfade 12s forwards; }
   @keyframes hintfade { 0%, 75% { opacity: 1; } 100% { opacity: 0.25; } }
 
-  /* ---------------- mobile touch controls ---------------- */
-  #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; font-family: "Courier New", monospace; }
-  body.touch #touch { display: block; }
-  /* left thumb: virtual move stick. It recentres wherever the thumb lands. */
-  #tmove { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid rgba(255,255,255,0.22); border-radius: 50%; background: rgba(255,255,255,0.05); opacity: 0; transition: opacity 0.15s; }
-  #tmove.on { opacity: 1; }
-  #tknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,210,120,0.30); border: 2px solid rgba(255,220,140,0.6); }
-  .tbtn { position: absolute; width: 62px; height: 62px; border-radius: 50%; background: rgba(40,16,12,0.42); border: 2px solid rgba(255,120,90,0.45); color: rgba(255,220,190,0.9); font: bold 12px "Courier New", monospace; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: auto; touch-action: none; }
-  .tbtn.on { background: rgba(200,60,30,0.55); border-color: #ff8a6a; color: #fff; }
-  #tFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 88px; height: 88px; font-size: 15px; border-color: rgba(255,80,50,0.7); }
-  #tJump { right: calc(122px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
-  #tSwap { right: calc(20px + env(safe-area-inset-right)); bottom: calc(200px + env(safe-area-inset-bottom)); }
-  #tLight { right: calc(122px + env(safe-area-inset-right)); bottom: calc(140px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 11px; }
-  #tPause { position: absolute; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); width: 52px; height: 30px; border-radius: 6px; font-size: 13px; }
-  /* desktop-only extras tucked away on phones */
-  body.touch #mini, body.touch #fps, body.touch #mmode, body.touch #lvl, body.touch #hint, body.touch #stick, body.touch #dz { display: none !important; }
-  body.touch #bar { bottom: calc(4px + env(safe-area-inset-bottom)); padding: 3px 5px; gap: 4px; max-width: 62vw; }
-  body.touch .box { min-width: 52px; padding: 1px 4px; }
-  body.touch .box.small { display: none; }
-  body.touch .big { font-size: 22px; }
-  body.touch #arms { font-size: 13px; }
-  body.touch .lbl { font-size: 9px; }
-  body.touch #keybox .k { width: 14px; height: 20px; }
-  body.touch #msgs { font-size: 12px; }
+  /* ---------------- touch controls (phones and tablets) ---------------- */
+  .panel { touch-action: pan-y; overscroll-behavior: contain; }
+  body:not(.touch) .tonly, body.touch .donly { display: none !important; }
+  /* full-screen input layer, shown only while playing on a touch device */
+  #touch { position: fixed; inset: 0; z-index: 15; display: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+    --R: 56px; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box; padding: var(--st) var(--sr) var(--sb) var(--sl); /* padding only so JS can read the safe areas */ }
+  body.touch.playing #touch { display: block; }
+  /* thumb sticks: a faint one rests in place, and it jumps to wherever the thumb lands */
+  .tstick { position: absolute; left: 0; top: 0; width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1);
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: radial-gradient(circle, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.1)); opacity: 0.4; pointer-events: none; }
+  .tstick.on { opacity: 1; }
+  .tstick .knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: rgba(255,210,120,0.3); border: 2px solid rgba(255,220,140,0.7); }
+  .tstick .lab { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 5px); font: bold 11px "Courier New", monospace; letter-spacing: 2px; color: rgba(255,225,200,0.75); text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+  .tstick.on .lab { display: none; }
+  #tMove.sprint { border-color: #ff8a3a; box-shadow: 0 0 16px rgba(255,120,40,0.55); }
+  #tMove.sprint .knob { background: rgba(255,140,60,0.55); }
+  .tbtn { position: absolute; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: rgba(40,16,12,0.45); border: 2px solid rgba(255,120,90,0.5); color: rgba(255,225,200,0.92); font: bold 12px "Courier New", monospace; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
+  .tbtn::after { content: ""; position: absolute; inset: -9px; border-radius: inherit; } /* a slightly bigger hit area than the drawn circle */
+  .tbtn.on { background: rgba(200,60,30,0.6); border-color: #ff8a6a; color: #fff; }
+  /* right-hand cluster: FIRE in the middle, JUMP under it, WEAP and LIGHT on the side the thumb comes from */
+  #touch { --fb: max(80px, 21%); }
+  #tFire { width: 90px; height: 90px; right: calc(16px + var(--sr)); bottom: calc(var(--fb) + var(--sb)); font-size: 16px; background: rgba(90,18,10,0.5); border: 3px solid rgba(255,80,50,0.8); }
+  #tJump { right: calc(31px + var(--sr)); bottom: calc(8px + var(--sb)); }
+  #tWeap { right: calc(122px + var(--sr)); bottom: calc(var(--fb) + 15px + var(--sb)); }
+  #tLight { width: 50px; height: 50px; font-size: 10px; right: calc(127px + var(--sr)); bottom: calc(var(--fb) + 88px + var(--sb)); }
+  #tLight.lit { border-color: #fff2a0; color: #fff2a0; }
+  #tPause, #tMap { width: 46px; height: 32px; border-radius: 7px; top: calc(8px + var(--st)); font-size: 13px; }
+  #tPause { left: calc(10px + var(--sl)); }
+  #tMap { right: calc(10px + var(--sr)); font-size: 11px; }
+  #rotate { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); padding: 10px 14px; background: rgba(120,20,10,0.8); border: 1px solid #f53; color: #fff; font-size: 14px; text-align: center; display: none; pointer-events: none; }
+  @media (orientation: portrait) { body.touch.playing #rotate { display: block; } }
+  /* HUD on touch: the status bar moves to the top so thumbs never cover it */
+  body.touch #mmode, body.touch #lvl, body.touch #hint, body.touch #stick, body.touch #dz, body.touch .box.small { display: none !important; }
+  body.touch #bar { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; padding: 2px 4px; gap: 3px; }
+  body.touch .box { min-width: 48px; padding: 1px 4px; }
+  body.touch .big { font-size: 20px; }
+  body.touch .lbl { font-size: 9px; letter-spacing: 1px; }
+  body.touch #arms { font-size: 17px; letter-spacing: 0; margin-top: 1px; }
+  body.touch #arms span { padding: 0 4px; }
+  body.touch #keybox .k { width: 12px; height: 18px; margin-top: 2px; }
+  body.touch #msgs { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(48px + env(safe-area-inset-top, 0px)); font-size: 12px; }
+  body.touch #fps { top: calc(44px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); font-size: 10px; }
+  body.touch #mini { top: calc(58px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); width: 112px; height: 84px; }
+  body.touch #center { top: 24%; font-size: 20px; }
+  /* portrait: the status bar fills the top, so the small buttons and the minimap sit under it */
+  @media (orientation: portrait) {
+    #tPause, #tMap { top: calc(58px + var(--st)); }
+    body.touch #mini { top: calc(96px + env(safe-area-inset-top, 0px)); }
+    body.touch #fps { top: calc(96px + env(safe-area-inset-top, 0px)); right: calc(130px + env(safe-area-inset-right, 0px)); }
+    body.touch #msgs { top: calc(96px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 150px); }
+  }
   @media (max-width: 760px) {
     h1 { font-size: 38px; letter-spacing: 4px; }
     h2 { font-size: 26px; }
     .cols { grid-template-columns: 1fr; }
     .panel { padding: 14px 16px; width: calc(100% - 20px); }
     button.play { padding: 12px; font-size: 17px; }
+  }
+  /* short screens (a phone held sideways): compact menus, and PLAY stays in view while the options scroll */
+  @media (max-height: 560px) {
+    body.touch .panel { padding: 10px 16px; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); }
+    body.touch h1 { font-size: 32px; letter-spacing: 5px; }
+    body.touch h2 { font-size: 24px; margin-bottom: 6px; }
+    body.touch .sub { margin: 2px 0 8px; font-size: 13px; }
+    body.touch .ctrl div, body.touch .opt label { font-size: 12px; margin: 2px 0; }
+    body.touch button.play { margin-top: 8px; padding: 9px; font-size: 17px; }
+    body.touch #playBtn { position: sticky; bottom: 0; box-shadow: 0 -10px 14px rgba(10,8,8,0.92); }
+    body.touch .stats div { font-size: 14px; margin: 3px 0; }
+    body.touch .sbtn { padding: 7px 6px; }
   }
   #fps { position: absolute; right: 12px; top: 8px; font-size: 14px; color: #8f8; text-shadow: 1px 1px 0 #000; text-align: right; }
   #mini { position: absolute; right: 12px; top: 58px; background: rgba(0,0,0,0.5); border: 1px solid #533; image-rendering: pixelated; }
@@ -134,14 +184,17 @@
   </div>
 </div>
 
-<!-- mobile twin-thumb controls: left half = move stick (recentres under the thumb), right half = look, plus buttons -->
+<!-- touch controls: shown only while playing on a phone or tablet -->
 <div id="touch">
-  <div id="tmove"><div id="tknob"></div></div>
+  <div class="tstick" id="tMove"><div class="knob"></div><div class="lab">MOVE</div></div>
+  <div class="tstick" id="tAim"><div class="knob"></div><div class="lab">AIM</div></div>
   <div class="tbtn" id="tFire">FIRE</div>
   <div class="tbtn" id="tJump">JUMP</div>
-  <div class="tbtn" id="tSwap">WEAP</div>
+  <div class="tbtn" id="tWeap">WEAP</div>
   <div class="tbtn" id="tLight">LIGHT</div>
   <div class="tbtn" id="tPause">| |</div>
+  <div class="tbtn" id="tMap">MAP</div>
+  <div id="rotate">Turn your phone sideways<br>for the best view</div>
 </div>
 
 <div id="menu" class="overlay">
@@ -166,26 +219,28 @@
         <div><b>Esc</b> pause, save, load</div>
       </div>
       <div class="ctrl hidden" id="mobCtrl">
-        <div><b>Left thumb</b> move stick (drag, push far to sprint)</div>
-        <div><b>Right thumb</b> drag anywhere to look</div>
-        <div><b>FIRE</b> hold to shoot</div>
+        <div><b>Left thumb</b> move (past the ring: sprint)</div>
+        <div><b>Right thumb</b> drag to aim</div>
+        <div><b>FIRE</b> hold to shoot, drag to aim</div>
         <div><b>JUMP</b> jump</div>
-        <div><b>WEAP</b> next weapon</div>
+        <div><b>WEAP</b> next weapon (or tap 1-4 up top)</div>
         <div><b>LIGHT</b> flashlight on/off</div>
+        <div><b>MAP</b> minimap on/off</div>
         <div><b>| |</b> pause, save, load</div>
-        <div>&nbsp;</div>
-        <div>Tip: turn the phone sideways (landscape).</div>
+        <div>Play with the phone sideways.</div>
       </div>
       <div class="opt">
         <label>Difficulty <select id="oDiff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
-        <label>Mouse sensitivity <input id="oSens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
-        <label>Invert mouse Y <input id="oInv" type="checkbox"></label>
-        <label>Touch look sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+        <label class="donly">Mouse sensitivity <input id="oSens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
+        <label><span id="invLbl">Invert mouse Y</span> <input id="oInv" type="checkbox"></label>
+        <label class="tonly">Aim sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+        <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe (precise)</option><option value="stick">Joystick (hold to turn)</option></select></label>
+        <label class="tonly">Vibrate when hit <input id="oVib" type="checkbox" checked></label>
         <label>Field of view <input id="oFov" type="range" min="70" max="115" step="1" value="95"></label>
         <label>Resolution <select id="oRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5" selected>50% (retro)</option><option value="0.33">33% (chunky)</option></select></label>
         <label>Volume <input id="oVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
         <label>Music <input id="oMusic" type="range" min="0" max="1" step="0.05" value="0.5"></label>
-        <label>Fullscreen on play <input id="oFull" type="checkbox" checked></label>
+        <label id="fullRow">Fullscreen on play <input id="oFull" type="checkbox" checked></label>
         <label>Level <select id="oLevel"><option value="classic">Handmade map</option><option value="random">Random map</option></select></label>
         <label>Random map size <select id="oSize"><option value="0">Small</option><option value="1" selected>Medium</option><option value="2">Large</option></select></label>
         <label>Seed <input id="oSeed" type="text" placeholder="blank = random" style="width:150px"></label>
@@ -194,6 +249,7 @@
     <button class="play" id="playBtn">CLICK TO PLAY</button>
     <div class="row"><button class="sbtn" id="mLoadFile">Load save file</button><button class="sbtn" id="mQuickLoad">Continue quick save</button><button class="sbtn" id="mCode">Load from save code</button></div>
     <div class="note" id="menuMsg"></div>
+    <div class="note hidden" id="iosNote">iPhone: Safari can't show web games fullscreen. For a full-screen game, tap Share, then Add to Home Screen, and start GRIDHELL from your home screen.</div>
     <div class="note">Goal: find the red key, open the red door, kill the Warden, step on the green EXIT pad. Shoot barrels. Aim for heads (2x damage).</div>
   </div>
 </div>
@@ -769,13 +825,16 @@ const haloPlasma = new THREE.SpriteMaterial({ map: T.halo, color: 0x30c8ff, blen
 
 /* ---------------- game state ---------------- */
 const DIFFS = [{ dmg: 0.55, react: 1.3, name: "Easy" }, { dmg: 1, react: 1, name: "Normal" }, { dmg: 1.45, react: 0.8, name: "Hard" }];
-const opts = { diff: 1, sens: 1, invert: false, tsens: 1, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
+const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", vib: true, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem("gridhell-opts") || "{}")); } catch (e) { /* storage unavailable */ }
-/* Mobile: coarse-pointer touch devices (phones / tablets) get twin-thumb touch
-   controls and never use pointer lock. Must be decided before the opts default
-   below, so phones are not forced into fullscreen. */
-const IS_MOBILE = ((window.matchMedia && matchMedia("(pointer: coarse)").matches) && "ontouchstart" in window) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-if (IS_MOBILE && !localStorage.getItem("gridhell-opts")) opts.full = false;
+/* Phones and tablets get on-screen thumb controls and never use pointer lock.
+   Detection: a touch screen whose main pointer is a finger (this also catches
+   iPads, which report a Mac user agent), or a phone/tablet user agent with touch.
+   ?touch=1 in the URL forces touch controls on, ?touch=0 forces them off. */
+const TOUCH_PARAM = new URLSearchParams(location.search).get("touch");
+const HAS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+const IS_MOBILE = TOUCH_PARAM === "1" ? true : TOUCH_PARAM === "0" ? false
+  : HAS_TOUCH && ((window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
 let state = "menu";
 let fallback = false, everLocked = false, showMap = true, god = false;
 const player = {
@@ -1498,6 +1557,13 @@ function drawMini(dt) {
 /* ---------------- player ---------------- */
 const keys = {};
 const vmove = { f: 0, s: 0, sprint: false }; // touch move-stick output, fed into updatePlayer
+// touch controls state (see "touch controls" below). Declared here so setState can use it early.
+const touchUI = {
+  R: 56,             // stick radius in CSS px, set from the screen size
+  roles: new Map(),  // touch identifier -> what that finger is doing
+  move: { id: null, bx: 0, by: 0, x: 0, y: 0, sprint: false },
+  aim: { id: null, bx: 0, by: 0, x: 0, y: 0 },
+};
 let mouseDown = false, rightDown = false;
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
 function eyePos(out) { return out.set(player.pos.x, player.pos.y + EYE, player.pos.z); }
@@ -1515,6 +1581,7 @@ function hurtPlayer(dmg, from) {
   fx.shake = Math.min(0.5, fx.shake + dmg * 0.012);
   if (from) fx.dmgInd.push({ x: from.x, z: from.z, t: 1.4 });
   sfx("hurt");
+  if (IS_MOBILE && opts.vib && navigator.vibrate) { try { navigator.vibrate(Math.min(70, 20 + dmg * 2) | 0); } catch (e) { /* not allowed */ } }
   if (player.health <= 0) { player.health = 0; killPlayer(); }
 }
 function killPlayer() {
@@ -2189,12 +2256,9 @@ $("wSaveFile").addEventListener("click", () => saveToFile("wonMsg"));
 /* ---------------- states & input ---------------- */
 function setState(s) {
   state = s;
-  if (IS_MOBILE && s !== "playing") { // drop every thumb when an overlay takes over
-    touchUI.move.id = -1; touchUI.move.mag = 0; touchUI.look.id = -1; touchUI.fireId = -1;
-    vmove.f = 0; vmove.s = 0; vmove.sprint = false; mouseDown = false; keys.Space = false;
-    if (touchUI.move.el) touchUI.move.el.classList.remove("on");
-    for (const id of ["tFire", "tJump", "tSwap"]) $(id).classList.remove("on");
-    if (touchUI.move.el) $("tLight").classList.toggle("on", flashlightOn);
+  if (IS_MOBILE) { // every thumb is let go whenever the state changes, so no input sticks
+    document.body.classList.toggle("playing", s === "playing"); // first, so the controls can be measured
+    touchReleaseAll();
   }
   $("menu").classList.toggle("hidden", s !== "menu");
   $("pause").classList.toggle("hidden", s !== "paused");
@@ -2216,7 +2280,7 @@ function winLevel() {
   sfx("win"); setState("won");
 }
 function readOpts() {
-  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value;
+  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value; opts.vib = $("oVib").checked;
   opts.fov = +$("oFov").value; opts.res = +$("oRes").value; opts.vol = +$("oVol").value; opts.full = $("oFull").checked;
   opts.music = +$("oMusic").value; opts.levelMode = $("oLevel").value; opts.size = +$("oSize").value; level.size = opts.size; setMusicVolume();
   try { localStorage.setItem("gridhell-opts", JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -2224,7 +2288,7 @@ function readOpts() {
   resize();
 }
 function writeOpts() {
-  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1);
+  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe"; $("oVib").checked = opts.vib !== false;
   $("oFov").value = String(opts.fov); $("oRes").value = String(opts.res); $("oVol").value = String(opts.vol); $("oFull").checked = opts.full !== false;
   $("oMusic").value = String(opts.music); $("oLevel").value = opts.levelMode === "random" ? "random" : "classic"; $("oSize").value = String(opts.size ?? 1); level.size = opts.size ?? 1;
 }
@@ -2264,7 +2328,7 @@ function toggleFullscreen() {
   else { tryLock(); goFullscreen(); }
 }
 function enterPlay() {
-  if (IS_MOBILE) { setState("playing"); if (opts.full) goFullscreen(); return; }
+  if (IS_MOBILE) { setState("playing"); if (opts.full) goFullscreenTouch(); return; }
   // pointer lock first: a fullscreen request uses up the click's permission in Chrome
   requestLock();
   if (opts.full) goFullscreen();
@@ -2338,121 +2402,229 @@ addEventListener("mousemove", (e) => {
 });
 addEventListener("wheel", (e) => { if (state === "playing") cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 
-/* ---------------- mobile twin-thumb touch controls ----------------
-   Left half of the screen is a move stick that recentres wherever the thumb
-   lands; pushing it to the rim sprints. The right half is a look pad: drag to
-   aim (relative movement, like a mouse). FIRE / JUMP / WEAP / LIGHT / pause
-   buttons float at the edges. Only active on coarse-pointer touch devices. */
-const touchUI = {
-  move: { id: -1, cx: 0, cy: 0, mag: 0, ang: 0, R: 56, el: null, knob: null },
-  look: { id: -1, x: 0, y: 0 },
-  fireId: -1,
-};
-function toggleFlashTouch() {
+/* ---------------- touch controls (phones and tablets) ----------------
+   Left thumb: a floating move stick. It appears where the thumb lands on the
+   left side of the screen; pushing the thumb past the ring sprints.
+   Right thumb: aim. "Swipe" (default) turns the view by how far the thumb
+   moves, like a mouse; mobile shooters use this because it is precise.
+   "Joystick" instead keeps turning while the stick is held off centre.
+   FIRE is held to shoot, and dragging it aims at the same time, so two
+   thumbs can move, aim and shoot together.
+   Touch events are used instead of pointer events because preventDefault on
+   touchstart is what stops iOS Safari's edge-swipe back, double-tap zoom and
+   pinch zoom. Nothing here runs on a desktop. */
+var TE = null; // touch elements, set by initTouchControls (var: setState may run before this line)
+const DEAD = 0.12;                                     // stick dead zone, as a fraction of the radius
+const SPRINT_ON = 1.25, SPRINT_OFF = 1.1, LEASH = 1.6; // move stick distances, in radii from its centre
+const FIRE_DRAG = 8;                                   // px a thumb on FIRE must travel before it aims
+function safeInsets() {
+  // #touch is padded by the notch / home-bar safe areas; read them back as pixels
+  const cs = getComputedStyle(TE.layer);
+  return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+}
+function stickShow(el, bx, by, dx, dy, on) {
+  el.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px)`;
+  el.firstElementChild.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  el.classList.toggle("on", on);
+}
+function stickRest(which) {
+  // the faint resting stick shows where the thumbs go
+  const R = touchUI.R, W = innerWidth, H = innerHeight, sa = safeInsets();
+  let x = sa.l + Math.max(R + 26, W * 0.14), y = H - sa.b - Math.max(R + 36, H * 0.3);
+  if (which === "aim") {
+    const c = TE.weap.getBoundingClientRect(), f = TE.fire.getBoundingClientRect(); // keep clear of the buttons
+    if (W >= H) x = Math.max(W * 0.42 + R + 8, Math.min(W * 0.64, Math.min(c.left, TE.jump.getBoundingClientRect().left) - R - 18));
+    else { x = W - sa.r - R - 24; y = Math.min(y, f.top - R - 70); }
+  }
+  const el = which === "move" ? TE.move : TE.aim;
+  stickShow(el, x, y, 0, 0, false);
+  el.classList.remove("sprint");
+}
+function touchLayout() {
+  if (!TE) return;
+  touchUI.R = Math.round(clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 80));
+  TE.layer.style.setProperty("--R", touchUI.R + "px");
+  if (touchUI.move.id === null) stickRest("move");
+  if (touchUI.aim.id === null) stickRest("aim");
+}
+function touchLook(dx, dy) {
+  if (player.dead) return;
+  // measured against the long screen edge, the same swipe turns the same angle on any phone
+  const k = Math.PI * 1.1 / Math.max(innerWidth, innerHeight) * (opts.tsens || 1);
+  player.yaw -= dx * k;
+  player.pitch = clamp(player.pitch - dy * k * (opts.invert ? -1 : 1), -1.48, 1.48);
+  wpn.swayX = clamp(wpn.swayX - dx * 0.00025, -0.03, 0.03); wpn.swayY = clamp(wpn.swayY + dy * 0.00025, -0.03, 0.03);
+}
+function pauseFromTouch() { if (state === "playing") { mouseDown = false; setState("paused"); } }
+function toggleFlashlightTouch() {
   flashlightOn = !flashlightOn; flashFlicker = 0.18; sfx("click");
   message(flashlightOn ? "Flashlight on" : "Flashlight off");
-  $("tLight").classList.toggle("on", flashlightOn);
+}
+function armsSlotAt(x, y) {
+  // the 1-4 weapon numbers on the status bar can be tapped
+  for (const sp of TE.arms) {
+    const r = sp.getBoundingClientRect();
+    if (r.width && x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 12 && y <= r.bottom + 12) return +sp.dataset.s;
+  }
+  return 0;
+}
+function pressButton(btn, id, x, y) {
+  const r = { role: "btn", el: btn, sx: x, sy: y, lx: x, ly: y, drag: false };
+  touchUI.roles.set(id, r);
+  btn.classList.add("on");
+  switch (btn.id) {
+    case "tFire": r.role = "fire"; mouseDown = true; break;
+    case "tJump": r.role = "jump"; keys.Space = true; break;
+    case "tWeap": cycleWeapon(1); break;
+    case "tLight": toggleFlashlightTouch(); break;
+    case "tMap": showMap = !showMap; break;
+    case "tPause": pauseFromTouch(); break;
+  }
+}
+function onTouchStart(e) {
+  if (e.cancelable) e.preventDefault();
+  if (state !== "playing" || player.dead) return;
+  for (const t of e.changedTouches) {
+    const id = t.identifier, x = t.clientX, y = t.clientY;
+    const btn = t.target && t.target.closest ? t.target.closest(".tbtn") : null;
+    if (btn) { pressButton(btn, id, x, y); continue; }
+    const slot = armsSlotAt(x, y);
+    if (slot) { selectSlot(slot); touchUI.roles.set(id, { role: "tap" }); continue; }
+    const m = touchUI.move, a = touchUI.aim;
+    if (x < innerWidth * 0.42) {
+      if (m.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
+      m.id = id; m.bx = m.x = x; m.by = m.y = y; m.sprint = false;
+      touchUI.roles.set(id, { role: "move" });
+      stickShow(TE.move, x, y, 0, 0, true);
+    } else {
+      if (a.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
+      a.id = id; a.bx = a.x = x; a.by = a.y = y;
+      touchUI.roles.set(id, { role: "aim", lx: x, ly: y });
+      stickShow(TE.aim, x, y, 0, 0, true);
+    }
+  }
+}
+function onTouchMove(e) {
+  if (e.cancelable) e.preventDefault();
+  if (state !== "playing") return;
+  const R = touchUI.R;
+  for (const t of e.changedTouches) {
+    const r = touchUI.roles.get(t.identifier); if (!r) continue;
+    const x = t.clientX, y = t.clientY;
+    if (r.role === "move") {
+      const m = touchUI.move;
+      let dx = x - m.bx, dy = y - m.by, d = Math.hypot(dx, dy);
+      if (d > LEASH * R) { // the stick follows a thumb that wanders far off
+        const k = (d - LEASH * R) / d; m.bx += dx * k; m.by += dy * k;
+        dx = x - m.bx; dy = y - m.by; d = LEASH * R;
+      }
+      m.x = x; m.y = y;
+      if (d > SPRINT_ON * R) m.sprint = true; else if (d < SPRINT_OFF * R) m.sprint = false;
+      const kc = d > R ? R / d : 1;
+      stickShow(TE.move, m.bx, m.by, dx * kc, dy * kc, true);
+      TE.move.classList.toggle("sprint", m.sprint);
+    } else if (r.role === "aim") {
+      const a = touchUI.aim;
+      if (opts.aim !== "stick") touchLook(x - r.lx, y - r.ly);
+      let dx = x - a.bx, dy = y - a.by; const d = Math.hypot(dx, dy);
+      if (d > R) { const k = (d - R) / d; a.bx += dx * k; a.by += dy * k; dx = x - a.bx; dy = y - a.by; } // the ring follows the thumb
+      a.x = x; a.y = y;
+      stickShow(TE.aim, a.bx, a.by, dx, dy, true);
+    } else if (r.role === "fire") {
+      // a thumb held on FIRE aims once it really moves, so a plain press never nudges the aim
+      if (!r.drag && Math.hypot(x - r.sx, y - r.sy) > FIRE_DRAG) r.drag = true;
+      if (r.drag) touchLook(x - r.lx, y - r.ly);
+    }
+    r.lx = x; r.ly = y;
+  }
+}
+function onTouchEnd(e) {
+  if (e.cancelable) e.preventDefault(); // touchcancel cannot be cancelled
+  for (const t of e.changedTouches) touchRelease(t.identifier);
+  // safety net: forget any finger the browser no longer reports, so nothing sticks
+  if (touchUI.roles.size) {
+    const live = new Set(Array.from(e.touches, (t) => t.identifier));
+    for (const id of Array.from(touchUI.roles.keys())) if (!live.has(id)) touchRelease(id);
+  }
+}
+function touchRelease(id) {
+  const r = touchUI.roles.get(id); if (!r) return;
+  touchUI.roles.delete(id);
+  if (r.role === "move") { touchUI.move.id = null; touchUI.move.sprint = false; vmove.f = 0; vmove.s = 0; vmove.sprint = false; if (TE) stickRest("move"); }
+  else if (r.role === "aim") { touchUI.aim.id = null; if (TE) stickRest("aim"); }
+  else if (r.role === "fire") mouseDown = false;
+  else if (r.role === "jump") keys.Space = false;
+  if (r.el) r.el.classList.remove("on");
+}
+function touchReleaseAll() {
+  if (!IS_MOBILE) return;
+  for (const id of Array.from(touchUI.roles.keys())) touchRelease(id);
+  touchUI.move.id = null; touchUI.aim.id = null; touchUI.move.sprint = false;
+  vmove.f = 0; vmove.s = 0; vmove.sprint = false;
+  if (TE) { stickRest("move"); stickRest("aim"); }
+}
+function touchTick(dt) {
+  const m = touchUI.move, a = touchUI.aim, R = touchUI.R;
+  let tf = 0, ts = 0;
+  if (m.id !== null) {
+    const dx = m.x - m.bx, dy = m.y - m.by, d = Math.hypot(dx, dy), mag = d / R;
+    if (mag > DEAD) {
+      const v = Math.min(1, (mag - DEAD) / (0.85 - DEAD)); // full walking speed a little before the ring
+      tf = -dy / d * v; ts = dx / d * v;                   // thumb up = forward, thumb right = strafe right
+    }
+  }
+  const k = Math.min(1, dt * 20); // a touch of smoothing against thumb jitter
+  vmove.f += (tf - vmove.f) * k; vmove.s += (ts - vmove.s) * k;
+  vmove.sprint = m.id !== null && m.sprint;
+  if (opts.aim === "stick" && a.id !== null && state === "playing" && !player.dead) {
+    // joystick aim: the further the stick is pushed, the faster the view turns
+    const curve = (v) => { const av = Math.min(1, Math.abs(v)); return av <= DEAD ? 0 : Math.sign(v) * Math.pow((av - DEAD) / (1 - DEAD), 1.5); };
+    const sens = opts.tsens || 1;
+    player.yaw -= curve((a.x - a.bx) / R) * 3.0 * sens * dt;
+    player.pitch = clamp(player.pitch - curve((a.y - a.by) / R) * 1.8 * sens * dt * (opts.invert ? -1 : 1), -1.48, 1.48);
+  }
+  if (TE) TE.light.classList.toggle("lit", flashlightOn);
+}
+function goFullscreenTouch() {
+  // Android: fullscreen, then lock to landscape (Chrome allows the lock only in fullscreen).
+  // iPhone Safari has no page fullscreen; Add to Home Screen is the way there.
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not supported */ } };
+  try { const r = req.call(el, { navigationUI: "hide" }); if (r && r.then) r.then(lock, () => {}); else setTimeout(lock, 300); } catch (e) { /* refused */ }
 }
 function initTouchControls() {
+  TE = { layer: $("touch"), move: $("tMove"), aim: $("tAim"), light: $("tLight"), weap: $("tWeap"), fire: $("tFire"), jump: $("tJump"), arms: Array.from(document.querySelectorAll("#arms span")) };
   document.body.classList.add("touch");
   $("deskCtrl").classList.add("hidden");
   $("mobCtrl").classList.remove("hidden");
   $("playBtn").textContent = "TAP TO PLAY";
   $("resumeBtn").textContent = "TAP TO RESUME";
-  touchUI.move.el = $("tmove"); touchUI.move.knob = $("tknob");
-
-  const hold = (id, down, up) => {
-    const el = $(id);
-    el.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add("on"); down(); }, { passive: false });
-    const end = (e) => { e.preventDefault(); el.classList.remove("on"); if (up) up(); };
-    el.addEventListener("touchend", end, { passive: false });
-    el.addEventListener("touchcancel", end, { passive: false });
-  };
-  hold("tJump", () => { keys.Space = true; }, () => { keys.Space = false; });
-  hold("tSwap", () => { if (state === "playing") cycleWeapon(1); });
-  hold("tLight", toggleFlashTouch);
-  hold("tPause", () => {
-    if (state === "playing" || state === "starting") { mouseDown = false; setState("paused"); }
-    else if (state === "paused") setState("playing");
-  });
-  $("tFire").addEventListener("touchstart", (e) => {
-    e.preventDefault(); e.stopPropagation();
-    $("tFire").classList.add("on");
-    if (state !== "playing") return;
-    if (touchUI.fireId === -1 && e.changedTouches.length) touchUI.fireId = e.changedTouches[0].identifier;
-    mouseDown = true;
-  }, { passive: false });
-
-  // prevent the long-press context menu and the double-tap zoom on Android
-  addEventListener("contextmenu", (e) => e.preventDefault());
-  document.addEventListener("dblclick", (e) => e.preventDefault());
-
-  const tpos = (t) => [t.clientX, t.clientY];
-  document.addEventListener("touchstart", (e) => {
-    if (!IS_MOBILE || state !== "playing" || player.dead) return;
-    for (const t of e.changedTouches) {
-      if (t.target && t.target.closest && t.target.closest(".tbtn")) continue; // buttons handle themselves
-      e.preventDefault();
-      const [x, y] = tpos(t), m = touchUI.move;
-      if (x < innerWidth * 0.45 && m.id === -1) {
-        // left thumb: the stick appears where the thumb lands
-        m.id = t.identifier; m.cx = x; m.cy = y; m.mag = 0;
-        m.el.style.left = x + "px"; m.el.style.top = y + "px";
-        m.knob.style.transform = "translate(0px, 0px)";
-        m.el.classList.add("on");
-      } else if (touchUI.look.id === -1 && t.identifier !== touchUI.fireId) {
-        // right thumb: relative look drag
-        touchUI.look.id = t.identifier; touchUI.look.x = x; touchUI.look.y = y;
-      }
-    }
-  }, { passive: false });
-  document.addEventListener("touchmove", (e) => {
-    if (!IS_MOBILE || state !== "playing" || player.dead) return;
-    for (const t of e.changedTouches) {
-      const [x, y] = tpos(t), m = touchUI.move, l = touchUI.look;
-      if (t.identifier === m.id) {
-        e.preventDefault();
-        let dx = x - m.cx, dy = y - m.cy;
-        const d = Math.hypot(dx, dy);
-        if (d > m.R) { // the base drifts along so the stick stays under the thumb
-          m.cx += (d - m.R) * dx / d; m.cy += (d - m.R) * dy / d;
-          m.el.style.left = m.cx + "px"; m.el.style.top = m.cy + "px";
-          dx = x - m.cx; dy = y - m.cy;
-        }
-        m.mag = Math.min(1, Math.hypot(dx, dy) / m.R); m.ang = Math.atan2(dy, dx);
-        m.knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      } else if (t.identifier === l.id) {
-        e.preventDefault();
-        const dx = x - l.x, dy = y - l.y; l.x = x; l.y = y;
-        const s = 0.0048 * opts.tsens;
-        player.yaw -= dx * s;
-        player.pitch = clamp(player.pitch - dy * s * (opts.invert ? -1 : 1), -1.48, 1.48);
-        wpn.swayX = clamp(wpn.swayX - dx * 0.00025, -0.03, 0.03); wpn.swayY = clamp(wpn.swayY + dy * 0.00025, -0.03, 0.03);
-      }
-    }
-  }, { passive: false });
-  const touchEnd = (e) => {
-    for (const t of e.changedTouches) {
-      const m = touchUI.move;
-      if (t.identifier === m.id) {
-        m.id = -1; m.mag = 0; vmove.f = 0; vmove.s = 0; vmove.sprint = false;
-        m.el.classList.remove("on");
-      }
-      if (t.identifier === touchUI.look.id) touchUI.look.id = -1;
-      if (t.identifier === touchUI.fireId) { touchUI.fireId = -1; mouseDown = false; $("tFire").classList.remove("on"); }
-    }
-  };
-  document.addEventListener("touchend", touchEnd);
-  document.addEventListener("touchcancel", touchEnd);
-}
-function touchTick(dt) {
-  // ease the stick output towards its target so starting and stopping feel smooth
-  const m = touchUI.move;
-  const tf = m.id !== -1 ? Math.max(0, -Math.cos(m.ang)) * m.mag : 0;
-  const ts = m.id !== -1 ? Math.sin(m.ang) * m.mag : 0;
-  const k = Math.min(1, dt * 16);
-  vmove.f += (tf - vmove.f) * k; vmove.s += (ts - vmove.s) * k;
-  vmove.sprint = m.mag > 0.92;
+  $("invLbl").textContent = "Invert look Y";
+  $("pQuickSave").textContent = "Quick save"; $("pQuickLoad").textContent = "Quick load"; // no F6 / F9 on a phone
+  const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const installed = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+  $("fullRow").classList.toggle("hidden", !canFull);
+  $("iosNote").classList.toggle("hidden", canFull || installed || !/iPhone|iPod/i.test(navigator.userAgent));
+  const nb = { passive: false }; // listeners must be able to call preventDefault
+  TE.layer.addEventListener("touchstart", onTouchStart, nb);
+  TE.layer.addEventListener("touchmove", onTouchMove, nb);
+  TE.layer.addEventListener("touchend", onTouchEnd, nb);
+  TE.layer.addEventListener("touchcancel", onTouchEnd, nb);
+  // iOS: no pinch zoom, long-press menu or double-tap zoom while playing
+  document.addEventListener("gesturestart", (e) => { if (state === "playing") e.preventDefault(); }, nb);
+  document.addEventListener("dblclick", (e) => { if (state === "playing") e.preventDefault(); }, nb);
+  addEventListener("contextmenu", (e) => { if (state === "playing") e.preventDefault(); });
+  addEventListener("resize", touchLayout);
+  if (window.matchMedia) {
+    const mq = matchMedia("(orientation: portrait)"), onTurn = () => { touchReleaseAll(); touchLayout(); };
+    if (mq.addEventListener) mq.addEventListener("change", onTurn); else if (mq.addListener) mq.addListener(onTurn);
+  }
+  // switching apps or locking the phone pauses the game
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseFromTouch(); });
+  touchLayout();
 }
 if (IS_MOBILE) initTouchControls();
 
@@ -2485,6 +2657,7 @@ if (TEST) {
     begin() { readOpts(); setupLevel(opts.levelMode, newSeed(), 1); startLevel(null); fallback = true; setState("playing"); },
     genLevel, tryGen, setupLevel, loadMap, level, serialize, applySave, saveCode, parseSaveText, music, startMusic, scheduleMusic, nextLevel: () => { const inv = invSnapshot(); setupLevel("random", newSeed(), level.num + 1); startLevel(inv); fallback = true; setState("playing"); },
     get MAPNOW() { return MAP; }, get seenArr() { return seen; },
+    touchUI, vmove, get touchMode() { return IS_MOBILE; }, get mouseDown() { return mouseDown; }, get showMap() { return showMap; }, get keySpace() { return !!keys.Space; },
     async musicRender(calmSec, tenseSec) {
       // render the music offline: calmSec at intensity 0, then tenseSec at intensity 1
       const sr = 22050, total = calmSec + tenseSec, oc = new OfflineAudioContext(1, sr * total, sr);
