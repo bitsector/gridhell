@@ -235,7 +235,6 @@
         <label><span id="invLbl">Invert mouse Y</span> <input id="oInv" type="checkbox"></label>
         <label class="tonly">Aim sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
         <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe (precise)</option><option value="stick">Joystick (hold to turn)</option></select></label>
-        <label class="tonly">Vibrate when hit <input id="oVib" type="checkbox" checked></label>
         <label>Field of view <input id="oFov" type="range" min="70" max="115" step="1" value="95"></label>
         <label>Resolution <select id="oRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5" selected>50% (retro)</option><option value="0.33">33% (chunky)</option></select></label>
         <label>Volume <input id="oVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
@@ -825,7 +824,7 @@ const haloPlasma = new THREE.SpriteMaterial({ map: T.halo, color: 0x30c8ff, blen
 
 /* ---------------- game state ---------------- */
 const DIFFS = [{ dmg: 0.55, react: 1.3, name: "Easy" }, { dmg: 1, react: 1, name: "Normal" }, { dmg: 1.45, react: 0.8, name: "Hard" }];
-const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", vib: true, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
+const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem("gridhell-opts") || "{}")); } catch (e) { /* storage unavailable */ }
 /* Phones and tablets get on-screen thumb controls and never use pointer lock.
    Detection: a touch screen whose main pointer is a finger (this also catches
@@ -1581,7 +1580,6 @@ function hurtPlayer(dmg, from) {
   fx.shake = Math.min(0.5, fx.shake + dmg * 0.012);
   if (from) fx.dmgInd.push({ x: from.x, z: from.z, t: 1.4 });
   sfx("hurt");
-  if (IS_MOBILE && opts.vib && navigator.vibrate) { try { navigator.vibrate(Math.min(70, 20 + dmg * 2) | 0); } catch (e) { /* not allowed */ } }
   if (player.health <= 0) { player.health = 0; killPlayer(); }
 }
 function killPlayer() {
@@ -2280,7 +2278,7 @@ function winLevel() {
   sfx("win"); setState("won");
 }
 function readOpts() {
-  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value; opts.vib = $("oVib").checked;
+  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value;
   opts.fov = +$("oFov").value; opts.res = +$("oRes").value; opts.vol = +$("oVol").value; opts.full = $("oFull").checked;
   opts.music = +$("oMusic").value; opts.levelMode = $("oLevel").value; opts.size = +$("oSize").value; level.size = opts.size; setMusicVolume();
   try { localStorage.setItem("gridhell-opts", JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -2288,7 +2286,7 @@ function readOpts() {
   resize();
 }
 function writeOpts() {
-  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe"; $("oVib").checked = opts.vib !== false;
+  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe";
   $("oFov").value = String(opts.fov); $("oRes").value = String(opts.res); $("oVol").value = String(opts.vol); $("oFull").checked = opts.full !== false;
   $("oMusic").value = String(opts.music); $("oLevel").value = opts.levelMode === "random" ? "random" : "classic"; $("oSize").value = String(opts.size ?? 1); level.size = opts.size ?? 1;
 }
