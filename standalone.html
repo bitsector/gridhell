@@ -72,8 +72,9 @@
   .tstick .knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: rgba(255,210,120,0.3); border: 2px solid rgba(255,220,140,0.7); }
   .tstick .lab { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 5px); font: bold 11px "Courier New", monospace; letter-spacing: 2px; color: rgba(255,225,200,0.75); text-shadow: 1px 1px 0 #000; white-space: nowrap; }
   .tstick.on .lab { display: none; }
-  #tMove.sprint { border-color: #ff8a3a; box-shadow: 0 0 16px rgba(255,120,40,0.55); }
-  #tMove.sprint .knob { background: rgba(255,140,60,0.55); }
+  #tMove.sprint, .tstick.turn { border-color: #ff8a3a; box-shadow: 0 0 16px rgba(255,120,40,0.55); }
+  #tMove.sprint .knob, .tstick.turn .knob { background: rgba(255,140,60,0.55); }
+  #tFireRing { display: none; } #tFireRing.on { display: block; } /* shows while the right FIRE is being slid to aim */
   .tbtn { position: absolute; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
     background: rgba(40,16,12,0.45); border: 2px solid rgba(255,120,90,0.5); color: rgba(255,225,200,0.92); font: bold 12px "Courier New", monospace; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
   .tbtn::after { content: ""; position: absolute; inset: -9px; border-radius: inherit; } /* a slightly bigger hit area than the drawn circle */
@@ -84,6 +85,7 @@
   #tJump { right: calc(31px + var(--sr)); bottom: calc(8px + var(--sb)); }
   #tWeap { right: calc(122px + var(--sr)); bottom: calc(var(--fb) + 15px + var(--sb)); }
   #tLight { width: 50px; height: 50px; font-size: 10px; right: calc(127px + var(--sr)); bottom: calc(var(--fb) + 88px + var(--sb)); }
+  #tFireL { width: 72px; height: 72px; left: calc(18px + var(--sl)); top: max(28%, 118px); font-size: 14px; background: rgba(90,18,10,0.45); border: 3px solid rgba(255,80,50,0.7); }
   #tLight.lit { border-color: #fff2a0; color: #fff2a0; }
   #tPause, #tMap { width: 46px; height: 32px; border-radius: 7px; top: calc(8px + var(--st)); font-size: 13px; }
   #tPause { left: calc(10px + var(--sl)); }
@@ -188,7 +190,9 @@
 <div id="touch">
   <div class="tstick" id="tMove"><div class="knob"></div><div class="lab">MOVE</div></div>
   <div class="tstick" id="tAim"><div class="knob"></div><div class="lab">AIM</div></div>
+  <div class="tstick" id="tFireRing"><div class="knob"></div></div>
   <div class="tbtn" id="tFire">FIRE</div>
+  <div class="tbtn" id="tFireL">FIRE</div>
   <div class="tbtn" id="tJump">JUMP</div>
   <div class="tbtn" id="tWeap">WEAP</div>
   <div class="tbtn" id="tLight">LIGHT</div>
@@ -220,8 +224,9 @@
       </div>
       <div class="ctrl hidden" id="mobCtrl">
         <div><b>Left thumb</b> move (past the ring: sprint)</div>
-        <div><b>Right thumb</b> drag to aim</div>
-        <div><b>FIRE</b> hold to shoot, drag to aim</div>
+        <div><b>Right thumb</b> drag to aim, push past the ring to keep turning</div>
+        <div><b>FIRE (right)</b> hold to shoot, slide to aim</div>
+        <div><b>FIRE (left)</b> shoot while the right thumb aims</div>
         <div><b>JUMP</b> jump</div>
         <div><b>WEAP</b> next weapon (or tap 1-4 up top)</div>
         <div><b>LIGHT</b> flashlight on/off</div>
@@ -234,7 +239,8 @@
         <label class="donly">Mouse sensitivity <input id="oSens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
         <label><span id="invLbl">Invert mouse Y</span> <input id="oInv" type="checkbox"></label>
         <label class="tonly">Aim sensitivity <input id="oTSens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
-        <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe (precise)</option><option value="stick">Joystick (hold to turn)</option></select></label>
+        <label class="tonly">Auto-fire at enemies under the crosshair <input id="oAuto" type="checkbox"></label>
+        <label class="tonly">Aim with <select id="oAim"><option value="swipe" selected>Swipe, push out to keep turning</option><option value="stick">Joystick (hold to turn)</option></select></label>
         <label>Field of view <input id="oFov" type="range" min="70" max="115" step="1" value="95"></label>
         <label>Resolution <select id="oRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5" selected>50% (retro)</option><option value="0.33">33% (chunky)</option></select></label>
         <label>Volume <input id="oVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
@@ -824,7 +830,7 @@ const haloPlasma = new THREE.SpriteMaterial({ map: T.halo, color: 0x30c8ff, blen
 
 /* ---------------- game state ---------------- */
 const DIFFS = [{ dmg: 0.55, react: 1.3, name: "Easy" }, { dmg: 1, react: 1, name: "Normal" }, { dmg: 1.45, react: 0.8, name: "Hard" }];
-const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
+const opts = { diff: 1, sens: 1, invert: false, tsens: 1, aim: "swipe", autofire: false, fov: 95, res: 0.5, vol: 0.6, full: true, music: 0.5, levelMode: "classic", size: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem("gridhell-opts") || "{}")); } catch (e) { /* storage unavailable */ }
 /* Phones and tablets get on-screen thumb controls and never use pointer lock.
    Detection: a touch screen whose main pointer is a finger (this also catches
@@ -1561,7 +1567,9 @@ const touchUI = {
   R: 56,             // stick radius in CSS px, set from the screen size
   roles: new Map(),  // touch identifier -> what that finger is doing
   move: { id: null, bx: 0, by: 0, x: 0, y: 0, sprint: false },
-  aim: { id: null, bx: 0, by: 0, x: 0, y: 0 },
+  aim: { id: null },  // the finger on the aim stick (its position lives in its role)
+  fireCount: 0,      // fingers holding a FIRE button
+  autoFiring: false, // auto-fire option: an enemy is under the crosshair
 };
 let mouseDown = false, rightDown = false;
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
@@ -2278,7 +2286,7 @@ function winLevel() {
   sfx("win"); setState("won");
 }
 function readOpts() {
-  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value;
+  opts.diff = +$("oDiff").value; opts.sens = +$("oSens").value; opts.invert = $("oInv").checked; opts.tsens = +$("oTSens").value; opts.aim = $("oAim").value; opts.autofire = $("oAuto").checked;
   opts.fov = +$("oFov").value; opts.res = +$("oRes").value; opts.vol = +$("oVol").value; opts.full = $("oFull").checked;
   opts.music = +$("oMusic").value; opts.levelMode = $("oLevel").value; opts.size = +$("oSize").value; level.size = opts.size; setMusicVolume();
   try { localStorage.setItem("gridhell-opts", JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -2286,7 +2294,7 @@ function readOpts() {
   resize();
 }
 function writeOpts() {
-  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe";
+  $("oDiff").value = String(opts.diff); $("oSens").value = String(opts.sens); $("oInv").checked = !!opts.invert; $("oTSens").value = String(opts.tsens ?? 1); $("oAim").value = opts.aim === "stick" ? "stick" : "swipe"; $("oAuto").checked = !!opts.autofire;
   $("oFov").value = String(opts.fov); $("oRes").value = String(opts.res); $("oVol").value = String(opts.vol); $("oFull").checked = opts.full !== false;
   $("oMusic").value = String(opts.music); $("oLevel").value = opts.levelMode === "random" ? "random" : "classic"; $("oSize").value = String(opts.size ?? 1); level.size = opts.size ?? 1;
 }
@@ -2403,11 +2411,13 @@ addEventListener("wheel", (e) => { if (state === "playing") cycleWeapon(e.deltaY
 /* ---------------- touch controls (phones and tablets) ----------------
    Left thumb: a floating move stick. It appears where the thumb lands on the
    left side of the screen; pushing the thumb past the ring sprints.
-   Right thumb: aim. "Swipe" (default) turns the view by how far the thumb
-   moves, like a mouse; mobile shooters use this because it is precise.
-   "Joystick" instead keeps turning while the stick is held off centre.
-   FIRE is held to shoot, and dragging it aims at the same time, so two
-   thumbs can move, aim and shoot together.
+   Right thumb: aim. Small drags turn the view like a mouse (precise); pushing
+   the thumb past the ring, or to the screen edge, keeps turning that way, so a
+   full turn never runs out of room. A "Joystick" option instead turns at a
+   speed set by how far the stick is pushed.
+   Right FIRE: hold to shoot and slide to aim, with the same rules, so one
+   thumb can aim and shoot. Left FIRE only shoots (as in PUBG / COD Mobile),
+   for the left thumb or index finger while the right thumb aims.
    Touch events are used instead of pointer events because preventDefault on
    touchstart is what stops iOS Safari's edge-swipe back, double-tap zoom and
    pinch zoom. Nothing here runs on a desktop. */
@@ -2415,6 +2425,9 @@ var TE = null; // touch elements, set by initTouchControls (var: setState may ru
 const DEAD = 0.12;                                     // stick dead zone, as a fraction of the radius
 const SPRINT_ON = 1.25, SPRINT_OFF = 1.1, LEASH = 1.6; // move stick distances, in radii from its centre
 const FIRE_DRAG = 8;                                   // px a thumb on FIRE must travel before it aims
+const EDGE = 18;                                       // px from the screen edge that count as a full sideways push
+const TURN_RATE = 3.0;                                 // rad/s while an aim thumb is pushed fully past its ring
+const _tEye = new THREE.Vector3(), _tDir = new THREE.Vector3();
 function safeInsets() {
   // #touch is padded by the notch / home-bar safe areas; read them back as pixels
   const cs = getComputedStyle(TE.layer);
@@ -2436,7 +2449,7 @@ function stickRest(which) {
   }
   const el = which === "move" ? TE.move : TE.aim;
   stickShow(el, x, y, 0, 0, false);
-  el.classList.remove("sprint");
+  el.classList.remove("sprint", "turn");
 }
 function touchLayout() {
   if (!TE) return;
@@ -2447,12 +2460,23 @@ function touchLayout() {
 }
 function touchLook(dx, dy) {
   if (player.dead) return;
-  // measured against the long screen edge, the same swipe turns the same angle on any phone
-  const k = Math.PI * 1.1 / Math.max(innerWidth, innerHeight) * (opts.tsens || 1);
+  // measured against the long screen edge, the same swipe turns the same angle on any phone:
+  // one full screen width is about 290 degrees at sensitivity 1
+  const k = Math.PI * 1.6 / Math.max(innerWidth, innerHeight) * (opts.tsens || 1);
   player.yaw -= dx * k;
   player.pitch = clamp(player.pitch - dy * k * (opts.invert ? -1 : 1), -1.48, 1.48);
   wpn.swayX = clamp(wpn.swayX - dx * 0.00025, -0.03, 0.03); wpn.swayY = clamp(wpn.swayY + dy * 0.00025, -0.03, 0.03);
 }
+function turnPush(r) {
+  // how far an aim thumb is pushed past its ring sideways: 0 inside, up to +-1 at a full push.
+  // Reaching the screen edge counts as a full push, so a thumb that landed near the edge can still turn that way.
+  const R = touchUI.R, ox = r.x - r.bx, ax = Math.abs(ox);
+  let p = ax > R ? Math.min(1, (ax - R) / (0.7 * R)) : 0;
+  if (ax > 0.3 * R && ((ox > 0 && r.x >= innerWidth - EDGE) || (ox < 0 && r.x <= EDGE))) p = 1;
+  return Math.sign(ox) * p;
+}
+function ringOf(r) { return r.role === "aim" ? TE.aim : TE.fireRing; }
+function syncFire() { mouseDown = touchUI.fireCount > 0 || touchUI.autoFiring; }
 function pauseFromTouch() { if (state === "playing") { mouseDown = false; setState("paused"); } }
 function toggleFlashlightTouch() {
   flashlightOn = !flashlightOn; flashFlicker = 0.18; sfx("click");
@@ -2467,11 +2491,12 @@ function armsSlotAt(x, y) {
   return 0;
 }
 function pressButton(btn, id, x, y) {
-  const r = { role: "btn", el: btn, sx: x, sy: y, lx: x, ly: y, drag: false };
+  const r = { role: "btn", el: btn, x, y, bx: x, by: y, lx: x, ly: y, drag: false, aims: false };
   touchUI.roles.set(id, r);
   btn.classList.add("on");
   switch (btn.id) {
-    case "tFire": r.role = "fire"; mouseDown = true; break;
+    case "tFire": r.role = "fire"; r.aims = true; touchUI.fireCount++; syncFire(); break;
+    case "tFireL": r.role = "fire"; touchUI.fireCount++; syncFire(); break;
     case "tJump": r.role = "jump"; keys.Space = true; break;
     case "tWeap": cycleWeapon(1); break;
     case "tLight": toggleFlashlightTouch(); break;
@@ -2488,16 +2513,16 @@ function onTouchStart(e) {
     if (btn) { pressButton(btn, id, x, y); continue; }
     const slot = armsSlotAt(x, y);
     if (slot) { selectSlot(slot); touchUI.roles.set(id, { role: "tap" }); continue; }
-    const m = touchUI.move, a = touchUI.aim;
+    const m = touchUI.move;
     if (x < innerWidth * 0.42) {
       if (m.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
       m.id = id; m.bx = m.x = x; m.by = m.y = y; m.sprint = false;
       touchUI.roles.set(id, { role: "move" });
       stickShow(TE.move, x, y, 0, 0, true);
     } else {
-      if (a.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
-      a.id = id; a.bx = a.x = x; a.by = a.y = y;
-      touchUI.roles.set(id, { role: "aim", lx: x, ly: y });
+      if (touchUI.aim.id !== null) { touchUI.roles.set(id, { role: "tap" }); continue; }
+      touchUI.aim.id = id;
+      touchUI.roles.set(id, { role: "aim", x, y, bx: x, by: y, lx: x, ly: y, drag: true, aims: true });
       stickShow(TE.aim, x, y, 0, 0, true);
     }
   }
@@ -2521,19 +2546,20 @@ function onTouchMove(e) {
       const kc = d > R ? R / d : 1;
       stickShow(TE.move, m.bx, m.by, dx * kc, dy * kc, true);
       TE.move.classList.toggle("sprint", m.sprint);
-    } else if (r.role === "aim") {
-      const a = touchUI.aim;
-      if (opts.aim !== "stick") touchLook(x - r.lx, y - r.ly);
-      let dx = x - a.bx, dy = y - a.by; const d = Math.hypot(dx, dy);
-      if (d > R) { const k = (d - R) / d; a.bx += dx * k; a.by += dy * k; dx = x - a.bx; dy = y - a.by; } // the ring follows the thumb
-      a.x = x; a.y = y;
-      stickShow(TE.aim, a.bx, a.by, dx, dy, true);
-    } else if (r.role === "fire") {
+    } else if (r.aims) {
       // a thumb held on FIRE aims once it really moves, so a plain press never nudges the aim
-      if (!r.drag && Math.hypot(x - r.sx, y - r.sy) > FIRE_DRAG) r.drag = true;
-      if (r.drag) touchLook(x - r.lx, y - r.ly);
+      if (!r.drag && Math.hypot(x - r.bx, y - r.by) > FIRE_DRAG) r.drag = true;
+      if (r.drag) {
+        const stick = opts.aim === "stick" && r.role === "aim";
+        if (!stick) touchLook(x - r.lx, y - r.ly);
+        let dx = x - r.bx, dy = y - r.by; const d = Math.hypot(dx, dy);
+        if (stick && d > R) { const k = (d - R) / d; r.bx += dx * k; r.by += dy * k; dx = x - r.bx; dy = y - r.by; } // joystick: the ring follows the thumb
+        const kc = d > R ? R / d : 1; // the knob stays on the ring while the thumb is past it
+        r.x = x; r.y = y;
+        stickShow(ringOf(r), r.bx, r.by, dx * kc, dy * kc, true);
+      }
     }
-    r.lx = x; r.ly = y;
+    r.x = x; r.y = y; r.lx = x; r.ly = y;
   }
 }
 function onTouchEnd(e) {
@@ -2550,7 +2576,10 @@ function touchRelease(id) {
   touchUI.roles.delete(id);
   if (r.role === "move") { touchUI.move.id = null; touchUI.move.sprint = false; vmove.f = 0; vmove.s = 0; vmove.sprint = false; if (TE) stickRest("move"); }
   else if (r.role === "aim") { touchUI.aim.id = null; if (TE) stickRest("aim"); }
-  else if (r.role === "fire") mouseDown = false;
+  else if (r.role === "fire") {
+    touchUI.fireCount = Math.max(0, touchUI.fireCount - 1); syncFire();
+    if (r.aims && TE) TE.fireRing.classList.remove("on", "turn");
+  }
   else if (r.role === "jump") keys.Space = false;
   if (r.el) r.el.classList.remove("on");
 }
@@ -2558,11 +2587,12 @@ function touchReleaseAll() {
   if (!IS_MOBILE) return;
   for (const id of Array.from(touchUI.roles.keys())) touchRelease(id);
   touchUI.move.id = null; touchUI.aim.id = null; touchUI.move.sprint = false;
+  touchUI.fireCount = 0; touchUI.autoFiring = false; mouseDown = false;
   vmove.f = 0; vmove.s = 0; vmove.sprint = false;
-  if (TE) { stickRest("move"); stickRest("aim"); }
+  if (TE) { stickRest("move"); stickRest("aim"); TE.fireRing.classList.remove("on", "turn"); }
 }
 function touchTick(dt) {
-  const m = touchUI.move, a = touchUI.aim, R = touchUI.R;
+  const m = touchUI.move, R = touchUI.R, live = state === "playing" && !player.dead;
   let tf = 0, ts = 0;
   if (m.id !== null) {
     const dx = m.x - m.bx, dy = m.y - m.by, d = Math.hypot(dx, dy), mag = d / R;
@@ -2574,13 +2604,31 @@ function touchTick(dt) {
   const k = Math.min(1, dt * 20); // a touch of smoothing against thumb jitter
   vmove.f += (tf - vmove.f) * k; vmove.s += (ts - vmove.s) * k;
   vmove.sprint = m.id !== null && m.sprint;
-  if (opts.aim === "stick" && a.id !== null && state === "playing" && !player.dead) {
-    // joystick aim: the further the stick is pushed, the faster the view turns
-    const curve = (v) => { const av = Math.min(1, Math.abs(v)); return av <= DEAD ? 0 : Math.sign(v) * Math.pow((av - DEAD) / (1 - DEAD), 1.5); };
-    const sens = opts.tsens || 1;
-    player.yaw -= curve((a.x - a.bx) / R) * 3.0 * sens * dt;
-    player.pitch = clamp(player.pitch - curve((a.y - a.by) / R) * 1.8 * sens * dt * (opts.invert ? -1 : 1), -1.48, 1.48);
+  // aiming thumbs: past the ring the view keeps turning; joystick mode turns by how far the stick is pushed
+  let turn = 0;
+  const sens = opts.tsens || 1;
+  for (const r of touchUI.roles.values()) {
+    if (!r.aims || !r.drag) continue;
+    if (opts.aim === "stick" && r.role === "aim") {
+      const curve = (v) => { const av = Math.min(1, Math.abs(v)); return av <= DEAD ? 0 : Math.sign(v) * Math.pow((av - DEAD) / (1 - DEAD), 1.5); };
+      if (live) {
+        player.yaw -= curve((r.x - r.bx) / R) * TURN_RATE * sens * dt;
+        player.pitch = clamp(player.pitch - curve((r.y - r.by) / R) * 1.8 * sens * dt * (opts.invert ? -1 : 1), -1.48, 1.48);
+      }
+      continue;
+    }
+    const p = turnPush(r);
+    turn += Math.sign(p) * Math.pow(Math.abs(p), 1.2);
+    ringOf(r).classList.toggle("turn", p !== 0);
   }
+  if (turn && live) player.yaw -= clamp(turn, -1, 1) * TURN_RATE * sens * dt;
+  // auto-fire option: shoot while an enemy is under the crosshair (walls block it)
+  touchUI.autoFiring = false;
+  if (opts.autofire && live) {
+    const hit = raycast(eyePos(_tEye), aimDir(_tDir), 45, { enemies: true });
+    touchUI.autoFiring = !!hit && hit.type === "enemy";
+  }
+  if (live) syncFire();
   if (TE) TE.light.classList.toggle("lit", flashlightOn);
 }
 function goFullscreenTouch() {
@@ -2594,7 +2642,7 @@ function goFullscreenTouch() {
   try { const r = req.call(el, { navigationUI: "hide" }); if (r && r.then) r.then(lock, () => {}); else setTimeout(lock, 300); } catch (e) { /* refused */ }
 }
 function initTouchControls() {
-  TE = { layer: $("touch"), move: $("tMove"), aim: $("tAim"), light: $("tLight"), weap: $("tWeap"), fire: $("tFire"), jump: $("tJump"), arms: Array.from(document.querySelectorAll("#arms span")) };
+  TE = { layer: $("touch"), move: $("tMove"), aim: $("tAim"), light: $("tLight"), weap: $("tWeap"), fire: $("tFire"), jump: $("tJump"), fireRing: $("tFireRing"), arms: Array.from(document.querySelectorAll("#arms span")) };
   document.body.classList.add("touch");
   $("deskCtrl").classList.add("hidden");
   $("mobCtrl").classList.remove("hidden");
